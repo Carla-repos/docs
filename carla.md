@@ -69,6 +69,45 @@ using type_name = int16;
 ## References
 - [using](carla/using)
 
+# Fn
+### Functions are a very important thing in system programming languages. Your program will to start in a `main` function. (fn)
+
+To create a function, first, you need to make an definition, using `type id =`. 
+
+In a normal definition, type is the type of the value. But, if your value is a function, that isnt. A type in this case means the return type of your function.
+
+Some functions does not even need a block. You can to use `->` to explicitly say to the compiler the next expression result should be returned. We call this "arrow functions", same as JavaScript or Dart, but with a different operator. 
+
+```carla FNs.crl
+-- Block function
+int a = fn(int x) {
+    let b := x + 5;
+    b * 20
+}
+
+-- Single expression function
+@_start
+int main = fn() -> a(10);
+```
+
+## References
+- [JavaScript arrow functions](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/Arrow_functions)
+
+# Return
+### Inspired by Rust's approach to reducing explicit return statements, reduced returns were adopted to minimize repetitive control-flow syntax, reduce boilerplate, and make function exits more concise and predictable.
+
+You can return with the keyword or without. 
+
+```carla return.crl
+int abc = fn() { 
+    return 0; 
+}
+
+int xyz = fn() { 
+    0 
+}
+```
+
 # Let 
 ### Let is used to infer a type. The right of a definition side cannot "reach" the left side, in Carla. So, sometimes, Carla can be a little redundant. Cuz that (and also big types), `let` was made.
 
@@ -95,6 +134,9 @@ while let a, b := abc(); a < 10 : a += b;
 
 ## References
 - [Basic types](carla/basic-types)
+- [While](carla/while)
+- [For](carla/for)
+- [If](carla/if)
 
 # Var
 ### Var is used to destructure tuples same as `let`, but defining things in parent scope.
@@ -123,3 +165,6 @@ int main = fn() {
 ## References
 - [stdlib](stdlib)
 - [Let](carla/let)
+- [While](carla/while)
+- [For](carla/for)
+- [If](carla/if)

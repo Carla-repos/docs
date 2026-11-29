@@ -903,7 +903,7 @@ class _HomePageState extends State<HomePage> {
                   ],
                   repo: 'github.com/devlucasfs/carla',
                   color: carlaPurple,
-                  example: exCarlaHello,
+                  example: exCarlaPrintUntil,
                   extra: const NornCard(),
                   docs: const [
                     DocsLink('View docs', 'carla'),
@@ -1043,19 +1043,27 @@ class _HomePageState extends State<HomePage> {
 // Examples. Add yours here: CodeExample(lang:, title:, code:).
 // Raw strings (r'''...''') keep $ and \ exactly as written.
 // ─────────────────────────────────────────────────────────────
-final exCarlaHello = CodeExample(
+final exCarlaPrintUntil = CodeExample(
   lang: carlaSyntax,
-  title: 'Hello, World',
-  fileName: 'src/main.crl',
+  title: 'Print until % printf implementation',
+  fileName: 'std/stdio.crl',
   code:
       r'''
-const io := @import("stdio");
+void print_until_mark = fn(string s, ulong* i) {
+    if var size, ptr := s; false {}
+    let start := i.*;
 
-@_start
-int main = fn() {
-    let language := "Carla";
-    io.printf("Hello, World in %!\n", language);
-    0
+    while i.* < size && ptr[i.*] != 0 {
+        if ptr[i.*] == 37 {
+            if ptr[i.* + 1] != 37 : break;
+            write(1, ptr + start, i.* - start);
+            write(1, ptr + i.*, 1);
+            i.* += 2;
+            start = i.*;
+        } else { i.*++; }
+    }
+
+    write(1, ptr + start, i.* - start);
 }'''
           .trim(),
 );
@@ -1120,63 +1128,71 @@ const opa := @import("stdlib");   -- namespace import: opa.something
 final exMorgana = CodeExample(
   lang: morganaSyntax,
   title: 'IR basics',
-  fileName: 'main.mor',
+  fileName: 'main.morg',
   code:
       r'''
-; constants use alloc + store
-unfold main {
-    x = alloc i32
-    store x, 40
-    y = alloc i32
-    store y, 2
-    r = add x, y
-    call print_int(r)
-    ret 0
+unfold int main();
+
+void _start() {
+  main_output = call main();
 }
 
-unfold blink {
-    turn_pin on 13
-}'''
+# C:
+# int *var = (int*)malloc(sizeof(int));
+# *var = 14;
+# int val = *var;
+# return val;
+
+int main() {
+  var = alloc i32
+  store var 14
+  val = load var
+  ret val
+}
+'''
           .trim(),
 );
 
-// TODO: replace with a real core/constexpr.lua (illustrative only).
 final exRuna = CodeExample(
   lang: runaSyntax,
   title: 'constexpr.lua',
   fileName: 'core/constexpr.lua',
   code:
       r'''
--- project-level compile-time definitions
-Linux = "linux"
-x86_64 = "x86_64"
+function fibonacci(n)
+    if n <= 1 then
+        return n
+    end
 
-os = Linux
-arch = x86_64
+    local a, b = 0, 1
+    for i = 2, n do
+        a, b = b, a + b
+    end
 
-function pointer_size()
-  if arch == x86_64 then
-    return 8
-  end
-  return 4
-end'''
+    return b
+end
+
+fibonacci(80)
+'''
           .trim(),
 );
 
-// TODO: replace with a real target.eva (illustrative only).
 final exEva = CodeExample(
   lang: evaSyntax,
   title: 'target.eva',
   fileName: 'target.eva',
   code:
-      r'''
-' project target
-@target
-arch: "x86_64"
-os: "linux"
+      r'''@project
+name: "project name"
+description: "that is an awesome project"
+version: "3.20"
 
-@paths
-home: env("HOME")'''
+@author
+name: "Jane Doe"
+contact: {
+    phone: "00 999 000000"
+    email: "xxx@xxx.com"
+}'''
           .trim(),
 );
 
@@ -1186,7 +1202,7 @@ final exSake = CodeExample(
   fileName: 'Sake',
   code:
       r'''
-// build description for a Carla project
+// {@} is the package name
 rule package {
     die "{@} is not installed."
 }
@@ -1198,18 +1214,18 @@ x86_64::linux {
         as => package
         ld => package
     }
-}
 
-runner binary {
-    log "Building Carla project..."
-    `as {file} -o {object}`
-    `ld {object} -o {elf}`
+    runner native_bin {
+        log "Building Carla project..."
+        `as {file} -o {object}`
+        `ld {object} -o {elf}`
+    }
 }'''
           .trim(),
 );
 
 final codeExamples = <CodeExample>[
-  exCarlaHello,
+  exCarlaPrintUntil,
   exCarlaTuples,
   exCarlaConstexpr,
   exCarlaImports,

@@ -111,7 +111,7 @@ final carlaSyntax = LangSyntax(
   accent: carlaPurple,
   palette: _palette(
     keyword: const Color(0xFFC77DFF),
-    type: const Color(0xFFFFFFFF),
+    type: const Color.fromARGB(255, 255, 157, 250),
     string: const Color(0xFFE0AAFF),
     number: const Color(0xFF9D4EDD),
     directive: const Color(0xFFD946EF),
@@ -126,7 +126,7 @@ final carlaSyntax = LangSyntax(
     SyntaxRule(Tok.special, r'\bruna:|\b[A-Za-z_]\w*!(?!=)'),
     SyntaxRule(
       Tok.keyword,
-      r'\b(?:fn|as|let|const|using|extend|if|else|var|return|constexpr|self|while|for|loop|match|break|continue|true|false)\b',
+      r'\b(?:fn|as|let|dyn|varargs|const|using|extend|if|else|var|return|constexpr|self|while|for|loop|match|break|continue|true|false)\b',
     ),
     SyntaxRule(
       Tok.type,
@@ -142,10 +142,9 @@ final carlaSyntax = LangSyntax(
   ],
 );
 
-// Morgana IR: purple + pink
 final morganaSyntax = LangSyntax(
   label: 'Morgana',
-  ext: 'mor',
+  ext: 'morg',
   accent: carlaPurple,
   palette: _palette(
     keyword: const Color(0xFFCE6BE0),
@@ -158,7 +157,7 @@ final morganaSyntax = LangSyntax(
     special: const Color(0xFFFF5C93),
   ),
   rules: const [
-    SyntaxRule(Tok.comment, r';[^\n]*|//[^\n]*'),
+    SyntaxRule(Tok.comment, r'#[^\n]*|//[^\n]*'),
     SyntaxRule(Tok.string, _dq),
     SyntaxRule(Tok.directive, r'^[ \t]*\.?[A-Za-z_]\w*:'),
     SyntaxRule(
@@ -180,7 +179,6 @@ final morganaSyntax = LangSyntax(
   ],
 );
 
-// Runa (Lua): purple
 final runaSyntax = LangSyntax(
   label: 'Runa',
   ext: 'lua',
@@ -201,7 +199,7 @@ final runaSyntax = LangSyntax(
     SyntaxRule(Tok.string, r"'(?:\\.|[^'\\\n])*'"),
     SyntaxRule(
       Tok.keyword,
-      r'\b(?:and|break|do|else|elseif|end|false|for|function|goto|if|in|local|nil|not|or|repeat|return|then|true|until|while)\b',
+      r'\b(?:int|uint|byte|bool|void|string|cstr_z|float|char|ilong|ulong|long|int32|uint32|uint8|int8|generic_ptr|word|iword|uword)\b|\b[A-Z]\w*\b',
     ),
     SyntaxRule(
       Tok.type,
@@ -214,7 +212,6 @@ final runaSyntax = LangSyntax(
   ],
 );
 
-// Eva: orange
 final evaSyntax = LangSyntax(
   label: 'Eva',
   ext: 'eva',
@@ -242,7 +239,6 @@ final evaSyntax = LangSyntax(
   ],
 );
 
-// Sake: red
 final sakeSyntax = LangSyntax(
   label: 'Sake',
   ext: 'Sake',
