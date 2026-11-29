@@ -70,7 +70,7 @@ using type_name = int16;
 - [using](carla/using)
 
 # Let 
-### Let is used to infer a type. The right of a definition side cannot "reach" the left side, in Carla. So, sometimes, Carla can be a little redundant. Cuz that (and also big types), let was made.
+### Let is used to infer a type. The right of a definition side cannot "reach" the left side, in Carla. So, sometimes, Carla can be a little redundant. Cuz that (and also big types), `let` was made.
 
 In the `Basic types` example (attached in this example), probably you noticed the redundance in declarations. You can use the `let` keyword to fix that. For example:
 
@@ -95,3 +95,31 @@ while let a, b := abc(); a < 10 : a += b;
 
 ## References
 - [Basic types](carla/basic-types)
+
+# Var
+### Var is used to destructure tuples same as `let`, but defining things in parent scope.
+
+You cannot use `var` in the same way that you use `let`. It is impossible to use `var` outside of an if, while or for.
+
+`var` is made to define things in the parent scope. 
+
+```carla var.crl
+..@import("strings");
+..@import("sys");
+
+ulong reverse_print = fn(string str) {
+    for var sz, ptr := str; sz > 0; sz -= 1 {
+       write(1, ptr + sz - 1, 1); -- x86-64-linux
+    }
+    return sz; -- sz is available here
+}
+
+@_start
+int main = fn() {
+    reverse_print("Testing if that shit works"::to_string()) as int
+}
+```
+
+## References
+- [stdlib](stdlib)
+- [Let](carla/let)
