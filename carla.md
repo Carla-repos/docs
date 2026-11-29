@@ -68,3 +68,30 @@ using type_name = int16;
 
 ## References
 - [using](carla/using)
+
+# Let 
+### Let is used to infer a type. The right of a definition side cannot "reach" the left side, in Carla. So, sometimes, Carla can be a little redundant. Cuz that (and also big types), let was made.
+
+In the `Basic types` example (attached in this example), probably you noticed the redundance in declarations. You can use the `let` keyword to fix that. For example:
+
+```carla let.crl
+let name := "John Doe"; -- c_strz
+let age := 21 as byte; -- By default, 0 is `int`, so, we made it as a byte.  
+```
+
+You can also use `let` to destructure tuples in certain statements, such as `if` and `while`. Same as Go.
+
+`let` use the the local scope to define things. 
+
+## Examples
+
+```carla if_let.crl
+if let a, b := abc(); b != 0 {} 
+```
+
+```carla while_let.crl
+while let a, b := abc(); a < 10 : a += b;
+```
+
+## References
+- [Basic types](carla/basic-types)
