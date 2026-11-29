@@ -7,6 +7,7 @@ The language sits at a systems programming level of abstraction: close enough to
 
 ```carla printf.crl
 const io := @import("std");
+
 @_start 
 int main = () {
     io.printf("Hello, world\n");
@@ -18,6 +19,7 @@ Why a `printf`? I can aswer that! `printf` was used because in carla, an literal
 
 ```carla println.crl
 const io := @import("std");
+
 @_start 
 int main = () {
     io.println("Hello, world"::to_string());
