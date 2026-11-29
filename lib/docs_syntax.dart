@@ -126,7 +126,7 @@ final carlaSyntax = LangSyntax(
     SyntaxRule(Tok.special, r'\bruna:|\b[A-Za-z_]\w*!(?!=)'),
     SyntaxRule(
       Tok.keyword,
-      r'\b(?:fn|let|const|using|extend|if|else|var|return|constexpr|self|while|for|loop|match|break|continue|true|false)\b',
+      r'\b(?:fn|as|let|const|using|extend|if|else|var|return|constexpr|self|while|for|loop|match|break|continue|true|false)\b',
     ),
     SyntaxRule(
       Tok.type,
