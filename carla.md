@@ -6,7 +6,7 @@ The language sits at a systems programming level of abstraction: close enough to
 ### How a Hello World looks like?
 
 ```carla printf.crl
-const io := @import("std");
+const io := @import("stdio");
 
 @_start 
 int main = () {
@@ -15,14 +15,22 @@ int main = () {
 }
 ```
 
-Why a `printf`? I can aswer that! `printf` was used because in carla, an literal string is a `c_strz` (string finished with zero, same as C), but a `println` expects a `string`. 
+Why a `printf`? I can aswer that! `printf` was used because in carla, an literal string is a `c_strz` (string finished with zero, same as C), but a `println` expects a `string`.
 
-```carla println.crl
-const io := @import("std");
+## References
+- [stdlib](stdlib)
+- [printf](stdlib/io)
 
-@_start 
-int main = () {
-    io.println("Hello, world"::to_string());
-    0
-}
+# Commments
+### You can to use comments to leave notes, write messages, etc 
+
+In Carla, comments are made with `--`. But pay attention! `--` is **THE UNIQUE** thing with double meaning in Carla.
+
+In Carla, you can to use `--` as a comment, and also as a decrement operator.
+
+```carla comments-inc-dec.crl
+int i = 12;
+i--; -- the value of I is 12
 ```
+
+YES, `--` is a comment if the last token is `;`, `}`, `{` etc.
