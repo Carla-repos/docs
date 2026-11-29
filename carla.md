@@ -57,6 +57,8 @@ But, of course, there are more types. Like: `c_strz`, `generic_ptr`, `bool`, `ch
 
 Carla is a strongly typed language, so you can to create your own types too using the `using` keyword.
 
+## Examples
+
 ```carla using.crl
 using type_name = int16;
 ```
