@@ -34,3 +34,32 @@ i--; -- the value of I is 12
 ```
 
 YES, `--` is a comment if the last token is `;`, `}`, `{` etc.
+
+# Basic types
+
+Carla has 2 ways to name a integer type, they are:
+- **named**: `int`, `short`, `word`, `long` and `byte`
+- **sized integers**: `int8`, `uint8`, `int16`, `uint16` ...
+
+You can see some examples here:
+
+```carla integers.crl
+int a = 0;
+short b = 0 as short;
+word c = 0 as word;
+-- etc
+
+int8 d = 0 as int8;
+int16 e = 0 as int16;
+```
+
+But, of course, there are more types. Like: `c_strz`, `generic_ptr`, `bool`, `char`...
+
+Carla is a strongly typed language, so you can to create your own types too using the `using` keyword.
+
+```carla using.crl
+using type_name = int16;
+```
+
+## References
+- [using](carla/using)
