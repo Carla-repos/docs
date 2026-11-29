@@ -39,8 +39,10 @@ YES, `--` is a comment if the last token is `;`, `}`, `{` etc.
 ### Basic types are types built in into the language.
 
 Carla has 2 ways to name a integer type, they are:
-- **named**: `int`, `short`, `word`, `long` and `byte`
-- **sized integers**: `int8`, `uint8`, `int16`, `uint16` ...
+
+**named**: `int`, `short`, `word`, `long` and `byte`
+
+**sized integers**: `int8`, `uint8`, `int16`, `uint16` ...
 
 You can see some examples here:
 
