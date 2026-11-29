@@ -36,6 +36,7 @@ i--; -- the value of I is 12
 YES, `--` is a comment if the last token is `;`, `}`, `{` etc.
 
 # Basic types
+### Basic types are types built in into the language.
 
 Carla has 2 ways to name a integer type, they are:
 - **named**: `int`, `short`, `word`, `long` and `byte`
