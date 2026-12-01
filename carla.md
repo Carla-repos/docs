@@ -64,9 +64,9 @@ let ptr_bytes := sizeof(byte*);
 
 Carla provides two families of integer names:
 
-* **Architecture word**: `int` and `uint` (size matches the target word; stored with width `0` internally).
+- **Architecture word**: `int` and `uint` (size matches the target word; stored with width `0` internally).
 
-* **Fixed-width integers**: `byte` / `int8` / `ibyte` (signed 8-bit), `char` / `ubyte` / `uint8` (unsigned 8-bit), `short` / `int16` / `ishort` (16-bit), `ushort` / `uint16`, `word` / `int32` / `iword` (32-bit), `uword` / `uint32`, `long` / `int64` / `ilong` (64-bit) and `ulong` / `uint64`.
+- **Fixed-width integers**: `byte` / `int8` / `ibyte` (signed 8-bit), `char` / `ubyte` / `uint8` (unsigned 8-bit), `short` / `int16` / `ishort` (16-bit), `ushort` / `uint16`, `word` / `int32` / `iword` (32-bit), `uword` / `uint32`, `long` / `int64` / `ilong` (64-bit) and `ulong` / `uint64`.
 
 Other built-in types are `bool` (8-bit signed integer), `void`, `c_strz` (alias for `byte*`), `generic_ptr` (untyped pointer) and `fn_ref` (function pointer). The special literal `nil` is an untyped pointer.
 
@@ -309,11 +309,11 @@ int main = fn() {
 
 Carla offers three forms of `for`:
 
-* **Range loop**: `for 0..5 { ... }` (exclusive upper bound) or `for int i : 0..=3 { ... }` (inclusive upper bound, typed or `let`-inferred loop variable). Bounds must be integers of the same type.
+- **Range loop**: `for 0..5 { ... }` (exclusive upper bound) or `for int i : 0..=3 { ... }` (inclusive upper bound, typed or `let`-inferred loop variable). Bounds must be integers of the same type.
 
-* **C-style loop**: `for int i = 0; i < 3; i++ { ... }`, where any of the three clauses can be empty (`for ; cond; { ... }`).
+- **C-style loop**: `for int i = 0; i < 3; i++ { ... }`, where any of the three clauses can be empty (`for ; cond; { ... }`).
 
-* **Binding header**: `for var a, b := expr; cond; step { ... }`, which evaluates and destructures `expr` **once** before the first iteration (unlike `while`, which re-evaluates on every iteration).
+- **Binding header**: `for var a, b := expr; cond; step { ... }`, which evaluates and destructures `expr` **once** before the first iteration (unlike `while`, which re-evaluates on every iteration).
 
 ```carla for.crl
 @_start
@@ -366,11 +366,11 @@ Inside `extend Type { ... }`, methods whose first parameter is `self` or `mut se
 
 How you call an extended function controls how `self` is passed:
 
-* **`value.method(...)`**: passes `&value` for a variable, or `p` directly when called on `p.*` or `p[i]` without copying.
+- **`value.method(...)`**: passes `&value` for a variable, or `p` directly when called on `p.*` or `p[i]` without copying.
 
-* **`expr::method(...)`**: accepts temporary rvalues (such as `"hello"::to_string()`) by storing the temporary in a caller stack slot valid until the end of the statement and passing its address as `self`.
+- **`expr::method(...)`**: accepts temporary rvalues (such as `"hello"::to_string()`) by storing the temporary in a caller stack slot valid until the end of the statement and passing its address as `self`.
 
-* **`Type.fn(...)`**: calls functions in `extend Type` that do not take `self` (such as constructors).
+- **`Type.fn(...)`**: calls functions in `extend Type` that do not take `self` (such as constructors).
 
 ```carla extend.crl
 const io := @import("stdio");
@@ -412,9 +412,9 @@ int main = fn() {
 
 The last parameter of a function can be either a typed variadic (`[]T`) or a dynamic variadic (`[]dyn`). If you omit the parameter name, it defaults to `varargs`.
 
-* **`[]T name`**: packs all extra arguments (each strictly of type `T`) into a `|ulong, T*|` tuple (`count`, `ptr`).
+- **`[]T name`**: packs all extra arguments (each strictly of type `T`) into a `|ulong, T*|` tuple (`count`, `ptr`).
 
-* **`[]dyn name`**: packs any non-`void`, non-array arguments (literals `nil` must be cast, e.g. `nil as byte*`) into `|ulong, string*, generic_ptr|` (`count`, array of type names, array of 8-byte slots). Larger values like `string` or tuples are stored as pointers in the 8-byte slot. Using `[]dyn` requires `string` and `c_strz.to_string` in scope.
+- **`[]dyn name`**: packs any non-`void`, non-array arguments (literals `nil` must be cast, e.g. `nil as byte*`) into `|ulong, string*, generic_ptr|` (`count`, array of type names, array of 8-byte slots). Larger values like `string` or tuples are stored as pointers in the 8-byte slot. Using `[]dyn` requires `string` and `c_strz.to_string` in scope.
 
 ```carla variadics.crl
 const io := @import("stdio");
@@ -565,13 +565,13 @@ int main = fn() {
 
 Arguments inside `[...]` are read as raw hardware descriptors: `KIND, target[, size][, lane_ty, lane_idx][, ro|wo|rw][, lo..hi|lo..=hi]`.
 
-* **Location kinds**: `sreg` (special/system register), `vreg` (SIMD vector register, up to 2048 bits), `mem` (memory-mapped address, default 8 bits) and `io` (I/O port, default 8 bits). Note: because `reg` is a reserved keyword in the lexer, passing `reg` as the first kind argument inside `reg[reg, ...]` or `reg_ok[reg, ...]` currently triggers a parser mismatch; use `sreg`, `vreg`, `mem` or `io`. Also avoid naming an `@import` alias `io` in the same file as `reg[io, ...]` or `reg_ok[io, ...]`, since Norn substitutes the alias identifier.
+- **Location kinds**: `sreg` (special/system register), `vreg` (SIMD vector register, up to 2048 bits), `mem` (memory-mapped address, default 8 bits) and `io` (I/O port, default 8 bits). Note: because `reg` is a reserved keyword in the lexer, passing `reg` as the first kind argument inside `reg[reg, ...]` or `reg_ok[reg, ...]` currently triggers a parser mismatch; use `sreg`, `vreg`, `mem` or `io`. Also avoid naming an `@import` alias `io` in the same file as `reg[io, ...]` or `reg_ok[io, ...]`, since Norn substitutes the alias identifier.
 
-* **Modifiers**: `ro`, `wo` or `rw` (default `rw`) enforce read/write checks at compile time; SIMD lane types are `u8`..`u128`, `i8`..`i128`, `f16`, `f32`, `f64`.
+- **Modifiers**: `ro`, `wo` or `rw` (default `rw`) enforce read/write checks at compile time; SIMD lane types are `u8`..`u128`, `i8`..`i128`, `f16`, `f32`, `f64`.
 
-* **Slices**: a bit slice (`lo..hi` or `lo..=hi`) is not a plain value on its own—read it with `.*` and write it with `= 0b...` using a binary literal that fits the slice width. A whole SIMD lane without a bit range is a value of that lane's type and supports normal expressions, `+=` and `++`.
+- **Slices**: a bit slice (`lo..hi` or `lo..=hi`) is not a plain value on its own—read it with `.*` and write it with `= 0b...` using a binary literal that fits the slice width. A whole SIMD lane without a bit range is a value of that lane's type and supports normal expressions, `+=` and `++`.
 
-* **Probing**: `reg_ok[...]` validates the descriptor at compile time and evaluates to a `bool` (`true` if valid, `false` otherwise).
+- **Probing**: `reg_ok[...]` validates the descriptor at compile time and evaluates to a `bool` (`true` if valid, `false` otherwise).
 
 ```carla reg_ok.crl
 @_start
@@ -594,17 +594,17 @@ int main = fn() {
 
 A project workspace created by `carla init` contains `src/main.crl`, `core/constexpr.lua`, `target.eva`, `Sake` and `target/`. Commands available in the CLI:
 
-* **`carla init`**: creates the default project structure in the current directory.
+- **`carla init`**: creates the default project structure in the current directory.
 
-* **`carla build`**: runs Norn, Runa, the Carla compiler and Morgana workers via `Sake`. Flags: `-C` / `--constexpr <file>`, `-m` / `--main <file>`, `-M` / `--mcu <board>`, `-t` / `--target <arch-os>`, `-o` / `--output-format <native-bin,static-archive,shared-object>` and `-l` / `--libs <shared:name,static:name>`.
+- **`carla build`**: runs Norn, Runa, the Carla compiler and Morgana workers via `Sake`. Flags: `-C` / `--constexpr <file>`, `-m` / `--main <file>`, `-M` / `--mcu <board>`, `-t` / `--target <arch-os>`, `-o` / `--output-format <native-bin,static-archive,shared-object>` and `-l` / `--libs <shared:name,static:name>`.
 
-* **`carla upload`**: flashes `target/<target>` to an MCU. Flags: `-t` / `--target <arch>`, `-m` / `--mcu <board>`, `-b` / `--baudrate <rate>` (default `115200`) and `-d` / `--device <path>` (default `/dev/ttyUSB0` on Linux).
+- **`carla upload`**: flashes `target/<target>` to an MCU. Flags: `-t` / `--target <arch>`, `-m` / `--mcu <board>`, `-b` / `--baudrate <rate>` (default `115200`) and `-d` / `--device <path>` (default `/dev/ttyUSB0` on Linux).
 
-* **`carla pkg`**: installs or updates packages. Flags: `-i` / `--install <pkg>`, `-u` / `--update <pkg>`, `-p` / `--provider <name>` (default `github`), `-g` / `--global` and `-h` / `--help`.
+- **`carla pkg`**: installs or updates packages. Flags: `-i` / `--install <pkg>`, `-u` / `--update <pkg>`, `-p` / `--provider <name>` (default `github`), `-g` / `--global` and `-h` / `--help`.
 
-* **`carla version` and `carla help`**: display compiler version and available commands.
+- **`carla version` and `carla help`**: display compiler version and available commands.
 
-* **`--platform:<ns>`**: global compiler trick that switches default flag lookups from `@target` in `target.eva` to `@<ns>` (for example `carla upload --platform:esp32`).
+- **`--platform:<ns>`**: global compiler trick that switches default flag lookups from `@target` in `target.eva` to `@<ns>` (for example `carla upload --platform:esp32`).
 
 ```sh cli.sh
 carla init
