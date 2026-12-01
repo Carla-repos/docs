@@ -1,366 +1,619 @@
 # Carla
-### Carla is a small, statically typed and compiled language for low-level work: systems code, embedded firmware and anything that has to talk directly to C, to registers or to the operating system, without hiding what the machine is doing.
+### Carla is a compiled, embeddable systems programming language that combines low-level control over memory, registers and syscalls with explicit syntax and a lightweight abstraction model.
 
-Carla keeps the language small and explicit. Types are always visible, there are no implicit conversions between them (you cast with `as`), and the things other languages hide behind a runtime are plain language features here: pointers, tuples, system calls and hardware locations (`reg[...]`).
+The language sits at a systems programming level of abstraction: manual memory management, no runtime global variables, no implicit type conversions and direct hardware access, while still letting you organize data with tuples and attach behavior with `extend`.
 
-What you get out of the box:
+### How a Hello World looks like?
 
-- **Explicit, strict types.** Integers of fixed size (`int8` ... `int64`, `uint8` ... `uint64`), a word-sized `int`/`uint`, `bool`, pointers (`T*`), tuples (`|int32, byte*|`) and aliases (`using`).
-- **Functions as values you declare.** `int32 add = fn(int32 a, int32 b) -> a + b;`
-- **Extension functions.** `extend T { ... }` gives a type its own functions, called as `value.name()`.
-- **Direct system and hardware access.** `syscall!` for raw system calls and `reg[...]` for registers, SIMD lanes, memory-mapped addresses and I/O ports.
-- **C interoperability.** Call C with `extern`, be called from C with `export`.
-- **Small control flow with Go-style bindings.** `if`, `while` and `for` can destructure a tuple in their header (`if let a, b := f(); b != 0 { }`).
-- **Compile-time evaluation** with `constexpr`.
+```carla printf.crl
+const io := @import("stdio");
 
-Carla is built around a few tools that you will see mentioned by name: **Norn** (the precompiler, responsible for things such as `@import`), **Runa** (compile-time `constexpr` evaluation), **Eva** (the configuration format used by `target.eva`) and **Morgana** (the backend that produces the final binary, and the one that decides which architectures and operating systems are supported). Each one has its own documentation.
-
-> Carla is in **alpha**. Things change between versions, and some features described in these docs are still being finished. To install it, use the official downloads page: <https://carla-lang.vercel.app/downloads>.
-
-## Example
-
-```carla hello.crl
--- `@_start` is a Norn directive that marks the program entry point
 @_start
 int main = fn() {
-    syscall! 0x01(1, "Hello, Carla!\n", 14); -- write(1, ...) on x86-64-linux
+    io.printf("Hello, world\n");
     0
 }
 ```
 
-Create a project and build it:
+Why `printf`? Because in Carla a string literal has type `c_strz` (a zero-terminated byte pointer, `byte*`), while `println` expects a `string` tuple (`|ulong, c_strz|`). You can convert a literal with `"text"::to_string()` when calling `println`.
 
-```text
-carla init
-carla build
+Notice `@_start` above `main`: it expands the standard `entry` module (`..@import("entry")`), which wires the OS/architecture entry point (`_start` or `app_main`) to your `main` function and passes its return value as the exit code.
+
+## References
+- [Stdlib](stdlib)
+- [Fn](carla/fn)
+- [Basic types](carla/basic-types)
+
+# Comments
+### Comments let you leave notes or explanations in the source without affecting the generated code.
+
+In Carla, line comments are written with `--`. Pay attention: `--` is the only token with two meanings in Carla—it is both a line comment and the decrement operator.
+
+To avoid ambiguity with `x--`, `--` starts a comment **only** when the previous token is `;`, `{`, `}`, `,` or at the start of the file.
+
+```carla comments-inc-dec.crl
+int i = 12;
+i--; -- i is now 11
 ```
 
 ## References
-- [Compiler features](carla/compiler-features)
-- [Language basic syntax](carla/syntax)
-- [Keywords](carla/keywords/index)
-- [C, ABI and FFI](carla/c-abi-ffi)
+- [Syntax basics](carla/syntax-basics)
 
-# Compiler features
-### The `carla` command is the single entry point of the toolchain: it creates projects, builds them, flashes boards and installs packages. Everything is a command with flags, and every flag can have a default value stored in your project.
+# Syntax basics
+### Carla enforces explicit syntax rules at the lexer and expression parser level so blocks and expressions never collide.
 
-```text
-carla <command> [flags]
-```
+Expressions that start with `(` must be prefixed with `.` (for example `.(1 + 2) * 3`). Bare `(...)` is parsed as an argument or condition block rather than a prefix expression, so the leading `.` tells the parser to evaluate a grouped expression.
 
-Run `carla help` to list every command and flag of your installed version, and `carla version` to print the version.
+Integer literals can be written in decimal (`10`, `-5`), hexadecimal (`0x10`) or octal (`0o10`). Binary literals (`0b0101`, up to 127 digits with optional `_`) are accepted only in bit-slice assignments (`reg[..., lo..hi] = 0b01;`). Floating-point literals are tokenized by the scanner, but rejected by the parser because the backend does not support `float` yet.
 
-## Commands
+String literals cannot span multiple source lines and support `\n`, `\r`, `\t`, `\0`, `\\`, `\"` and `\xHH`. `sizeof(Type)` computes the byte size of any fixed-layout type at compile time.
 
-| Command | What it does |
-|---|---|
-| `version` | Shows the installed Carla version. |
-| `help` | Lists all commands, their flags and the available tricks. |
-| `init` | Makes the current folder a Carla project. |
-| `build` | Compiles your project. |
-| `upload` | Flashes your program to a microcontroller. |
-| `pkg` | Installs and updates packages. |
-
-### init
-
-Creates, in the current folder: `target.eva` (project settings), `Sake` (the build rules of your project), `.gitignore`, `src/main.crl` and `core/constexpr.lua` (the defines file used by `constexpr`).
-
-```text
-carla init
-```
-
-### build
-
-Compiles the project. The result goes to `target/<arch>-<os>/<output-format>/`. Each *artifact* (a target plus its output formats) is built in parallel, and the compiler shows one line per job with its time.
-
-| Flag | Short | Value | Meaning |
-|---|---|---|---|
-| `--main` | `-m` | file | Entry file of the program. |
-| `--constexpr` | `-C` | file | Lua defines file used by `constexpr`. |
-| `--target` | `-t` | `arch` or `arch-os` | Output architecture and operating system. Overrides every artifact of `target.eva`. |
-| `--mcu` | `-M` | name | Board name, for microcontroller targets. |
-| `--output-format` | `-o` | list | Output formats, comma separated. Overrides `target.eva`. |
-| `--libs` | `-l` | list | Libraries as `<kind>:<name>`, comma separated. Overrides `target.eva`. |
-
-Output formats: `native-bin`, `static-archive` and `shared-object`. Library kinds: `shared` and `static`.
-
-```text
-carla build
-carla build -t xtensa_lx7 -M esp32 -o native-bin
-carla build --output-format native-bin,shared-object --libs shared:m,static:mylib
-```
-
-Without `--main` and `--constexpr` (on the command line or in `target.eva`) the build stops, so most projects keep them in `target.eva`.
-
-The `target.eva` of a project lists its artifacts in the `artifacts` field of the `target` namespace. Each artifact is either a plain target string (`"auto"` picks the machine you are running on) or a map with the fields `target`, `outputs` (a list of output formats) and `libs` (a list of `<kind>:<name>` strings). Without `outputs` an artifact builds `native-bin`. The Eva syntax itself is described in the Eva documentation.
-
-### upload
-
-Flashes a build from `target/<target>/` to a board.
-
-| Flag | Short | Value | Meaning |
-|---|---|---|---|
-| `--target` | `-t` | name | Architecture whose build folder is flashed (required). |
-| `--mcu` | `-m` | name | Board name (required). |
-| `--device` | `-d` | path | Serial device. Default: `/dev/ttyUSB0` on Linux, `COM3` on Windows, `/dev/tty.usbserial` on macOS. |
-| `--baudrate` | `-b` | number | Baud rate. Default: `115200`. |
-
-```text
-carla upload -t xtensa_lx7 -m esp32
-```
-
-### pkg
-
-Manages packages, written as `author@lib`. It needs `curl` and `git`, and the package repository must have a `target.eva` at its root.
-
-| Flag | Short | Value | Meaning |
-|---|---|---|---|
-| `--install` | `-i` | package | Installs a package. |
-| `--update` | `-u` | package | Updates an installed package. |
-| `--provider` | `-p` | name | `github` (default), `codeberg` or `bitbucket`. |
-| `--global` | `-g` | | Installs in the libs path shared by all your projects (recommended). Without it the package goes to `local-packages/` in the project. |
-| `--help` | `-h` | | Shows this help. |
-
-Use `--install` or `--update`, never both in the same command.
-
-```text
-carla pkg --install author@lib --global
-carla pkg -u author@lib -g -p codeberg
-```
-
-## Flag defaults from target.eva
-
-Any flag can have a default value in `target.eva`. When you do not pass a flag, the compiler looks for a field with the flag's own name in the `@target` namespace (`--main` reads `main`). Flags with a dash in the name are split: `--output-format` reads the field `format` inside `@output`. Flags you pass explicitly always win.
-
-## Tricks
-
-Tricks are flags that do not belong to a single command and change the compiler globally.
-
-### --platform:\<ns\>
-
-Switches the namespace used for defaults from `@target` to `@<ns>`, so one project can keep different defaults per platform.
-
-```text
-carla upload --platform:esp32
+```carla syntax.crl
+let grouped := .(1 + 2) * 3;
+let hex_val := 0x10;
+let oct_val := 0o10;
+let ptr_bytes := sizeof(byte*);
 ```
 
 ## References
-- [Overview](carla/overview)
-- [C, ABI and FFI](carla/c-abi-ffi)
+- [Comments](carla/comments)
+- [Basic types](carla/basic-types)
 
-# Language basic syntax
-### Carla has a small syntax, but a few of its rules are different from C and Go (comments, the dot before a parenthesis, the space after a minus). Knowing them upfront saves most of the first compiler errors.
+# Basic types
+### Basic types are the primitive types built into the compiler, with no implicit conversions between them.
 
-## Statements and blocks
+Carla provides two families of integer names:
 
-Source files use the `.crl` extension. A statement ends with `;`. A block is written with `{ }`, and the last expression of a block, when it has **no** `;`, is the value of that block (for a function body, its return value).
+* **Architecture word**: `int` and `uint` (size matches the target word; stored with width `0` internally).
 
-A `{ }` or `( )` found at the *start* of a statement opens a nested scope. Names declared inside it are gone when it ends.
+* **Fixed-width integers**: `byte` / `int8` / `ibyte` (signed 8-bit), `char` / `ubyte` / `uint8` (unsigned 8-bit), `short` / `int16` / `ishort` (16-bit), `ushort` / `uint16`, `word` / `int32` / `iword` (32-bit), `uword` / `uint32`, `long` / `int64` / `ilong` (64-bit) and `ulong` / `uint64`.
 
-In a function that returns `void`, end every expression statement with `;`: an expression left without `;` at the end of a block is taken as the value to return.
+Other built-in types are `bool` (8-bit signed integer), `void`, `c_strz` (alias for `byte*`), `generic_ptr` (untyped pointer) and `fn_ref` (function pointer). The special literal `nil` is an untyped pointer.
 
-Conditions do not use parentheses: `if a > b { }`, `while n != 0 { }`.
+Because the right-hand side of a declaration cannot see the left-hand side type, a plain integer literal like `0` always has type `int`. Assigning it to any other type requires an explicit `as` cast. `as` allows conversions between integer and integer, pointer and pointer, and pointer and 64-bit integer (`int`, `uint`, `int64`, `uint64`, `long`, `ulong`).
 
-## Comments
+```carla integers.crl
+int a = 0;
+short b = 0 as short;
+word c = 0 as word;
 
-A comment starts with `--` and goes to the end of the line. There are no block comments.
+int8 d = 0 as int8;
+int16 e = 0 as int16;
+```
 
-A `--` is only a comment when it comes at the start of the file or right after a `;`, `{`, `}` or `,`. Anywhere else (for example right after an expression) `--` is the decrement operator.
+## References
+- [Let](carla/let)
+- [Using](carla/using)
 
-```carla comments.crl
--- A comment at the start of a file.
-int five = fn() {
-    int x = 5; -- valid right after a `;`
-    x
+# Using
+### `using` creates a named alias for a primitive, pointer, array or tuple type so complex layouts stay readable.
+
+Carla deliberately has no `struct` or `union` declarations. Instead, you group fields into tuples (`|T1, T2|`) and name them with `using` (or its keyword alias `ns_using`).
+
+Because `int` and `uint` have internal bit-width `0`, tuple elements that will be destructured or sized with `sizeof(...)` must use fixed-width types like `int32`, `int64` or `ulong`. Fixed-size array types (`T[N]`) are also valid inside type declarations and `sizeof(T[N])`, though direct array indexing is not implemented yet.
+
+```carla using.crl
+using type_name = int16;
+using Pair = |int64, int64|;
+
+type_name x = 1 as type_name;
+```
+
+## References
+- [Basic types](carla/basic-types)
+- [Extend](carla/extend)
+- [Var](carla/var)
+
+# Let
+### `let` infers a variable's type from its initializer so you do not have to repeat long type names on both sides of `=`.
+
+In Carla, the right side of a definition cannot reach the left side. Writing `short b = 0 as short;` is redundant, so `let` with `:=` infers the type directly from the expression.
+
+```carla let.crl
+let name := "John Doe"; -- c_strz
+let age := 21 as byte;  -- 21 defaults to int, cast to byte
+```
+
+You can also use `let` in the header of `if`, `while` and C-style `for` statements to bind a value or destructure a tuple into the statement's local scope. Use `_` to discard an element.
+
+## Examples
+
+```carla if_let.crl
+if let a, b := make_pair(3 as int64, 4 as int64); b != 0 as int64 {}
+```
+
+```carla while_let.crl
+int acc = 0;
+while let x, y := make_pair(1 as int64, 2 as int64); acc < 3 {
+    acc += x as int;
 }
 ```
 
-## Parentheses at the start of an expression
+## References
+- [Basic types](carla/basic-types)
+- [Var](carla/var)
+- [If](carla/if)
+- [While](carla/while)
+- [For](carla/for)
 
-Because a `(` at the start of a statement opens a scope, an expression that **starts** with a parenthesis must be prefixed with a dot. The same applies to the value of a declaration, to the body of a single-line function (`->`) and to `defer`. Everywhere else (call arguments, `return`, the right side of `=`, conditions) parentheses work normally.
+# Var
+### `var` destructures a tuple in `if`, `while` or `for` just like `let`, except it declares the bindings in the enclosing parent scope.
 
-```carla dot_paren.crl
-int calc = fn(int a, int b) -> .(a + b) * 2;
+You cannot use `var` as a standalone declaration outside `if`, `while` or `for`. When used inside a statement header, the extracted variables survive after the statement ends.
+
+Because Carla does not yet support direct tuple assignment (`t = ...`), `if var a, b := tuple; false {}` is also the standard idiom to unpack a tuple's fields into local variables.
+
+```carla var.crl
+..@import("strings");
+..@import("sys");
+
+ulong reverse_print = fn(string str) {
+    for var sz, ptr := str; sz > 0; sz -= 1 {
+        write(1, ptr + sz - 1, 1); -- x86-64-linux
+    }
+    return sz; -- sz is available here
+}
+
+@_start
+int main = fn() {
+    reverse_print("Testing in Carla"::to_string()) as int
+}
 ```
 
-## Minus needs a space
+## References
+- [Let](carla/let)
+- [Using](carla/using)
+- [While](carla/while)
+- [For](carla/for)
 
-`-` followed directly by a digit is read as a negative number. So `n-1` is `n` followed by the literal `-1`, which is a syntax error. Write binary minus with spaces.
+# Operators and Pointers
+### Carla provides explicit arithmetic, bitwise, logical and pointer operators with strict type matching and zero hidden coercions.
 
-```carla minus.crl
-int dec = fn(int n) -> n - 1; -- `n-1` would not work
-```
+Binary arithmetic (`+`, `-`, `*`, `/`, `%`), bitwise (`&`, `|`, `^`, `<<`, `>>`) and comparison (`==`, `!=`, `<`, `<=`, `>`, `>=`) operators require identical types on both sides (integer literals automatically adapt to the other operand's integer type when they fit). Comparisons cannot be chained: write `a < b && b < c`.
 
-## Literals
+Logical `&&` and `||` strictly require `bool` on both sides; integers are never truthy. Unary `!` negates integers (including `bool`), and unary `-` negates signed integers.
 
-| Literal | Examples | Notes |
-|---|---|---|
-| Integer | `42`, `-7`, `0x2A`, `0o52` | Default type is `int`. A literal adapts to the integer type on the other side of an operator, an assignment or a variadic argument, and the compiler rejects values that do not fit. |
-| Binary | `0b0101`, `0b1111_0000` | Used to set bit slices of `reg[...]` locations. The number of digits is part of the literal. |
-| Boolean | `true`, `false` | Type `bool`. |
-| String | `"Hello\n"` | One line only. Escapes: `\n`, `\r`, `\t`, `\0`, `\\`, `\"`, `\xHH`. Type `c_strz` (a `byte*`). Every literal is static data, and equal literals share one copy. |
-| Null pointer | `nil` | Fits in any pointer. |
+Compound assignments (`+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `|=`, `^=`, `<<=`, `>>=`) and `++`/`--` work on variables, `p.*` and `p[i]`, provided the place contains no function calls.
 
-Floating point literals are recognized by the scanner, but the compiler does not support a float type yet.
-
-## Types
-
-| Type | Meaning |
-|---|---|
-| `void` | No value. |
-| `int`, `uint` | Signed and unsigned integer of the target's native word size. |
-| `int8`/`byte`/`ibyte`, `uint8`/`ubyte`/`char` | 8-bit signed / unsigned. |
-| `int16`/`short`/`ishort`, `uint16`/`ushort` | 16-bit. |
-| `int32`/`word`/`iword`, `uint32`/`uword` | 32-bit. |
-| `int64`/`long`/`ilong`, `uint64`/`ulong` | 64-bit. |
-| `bool` | Result of comparisons and the only type accepted by conditions. |
-| `T*` | Pointer to `T` (`byte**` is a pointer to a pointer). |
-| `T[4]` | Array type with a fixed dimension. |
-| `\|A, B\|` | Tuple of the listed types. `\|_\|` is the empty tuple. |
-| `generic_ptr` | Pointer with no pointee. |
-| `fn_ref` | Address of a function (`::name`). |
-| `c_strz` | Alias of `byte*`: a zero-terminated string. |
-
-`string` is not a built-in type: it comes from the standard library.
-
-Types are compared **by name** in declarations, assignments and returns, so two names of the same size (`byte` and `int8`) are different types there; use `as` to convert. When you need a size that is known by the compiler (`sizeof`, pointer arithmetic, tuples that you destructure), prefer the fixed-size types (`int32`, `uint64`, ...) over `int`.
-
-## Declarations
-
-A declaration starts with a type. The value on the right must already have exactly that type, so literals that are not `int` need `as`. Use `let` to infer the type instead (see [Let](carla/keywords/let)).
-
-```carla declarations.crl
-int count = 10;
-byte flag = 1 as byte;
-uint64 big = 0 as uint64;
-int later; -- declared without a value
-```
-
-Assigning to an existing variable is more relaxed: `flag = 2;` works because the literal adapts to `byte`.
-
-## Operators
-
-From the tightest to the loosest binding:
-
-| Level | Operators |
-|---|---|
-| Postfix | `p.*` (read through a pointer), `p[i]`, `value.f()`, `value::f()` |
-| Prefix | `-x`, `!x`, `&x` |
-| Cast | `x as T` |
-| Multiplicative | `*` `/` `%` |
-| Additive | `+` `-` |
-| Shift | `<<` `>>` |
-| Bitwise | `&`, then `^`, then `\|` |
-| Comparison | `==` `!=` `<` `<=` `>` `>=` (cannot be chained: use `a < b && b < c`) |
-| Logical | `&&`, then `\|\|` |
-
-Rules that matter:
-
-- Both sides of an arithmetic or comparison operator must have the same integer type. There are no implicit conversions: use `as`.
-- Conditions and the operands of `&&` / `||` must be `bool`. Write `x != 0`, not `x`.
-- `as` converts integer to integer, pointer to pointer, and pointer to or from a 64-bit integer.
-- `ptr + n` and `ptr - n` move by whole elements. The offset must be a 64-bit integer and the pointer must be typed (cast a `generic_ptr` first).
-- `p.*` reads the value a pointer points to, `p[i]` is the same as `(p + i).*`, and `&x` takes the address of a variable.
-- Compound assignment (`+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `|=`, `^=`, `<<=`, `>>=`) and `++` / `--` work on variables, `p.*`, `p[i]` and `reg[...]` locations.
+Pointers use `&var` to take an address, `p.*` to dereference for read or write, and `p[i]` to index element `i` (where `i` is a 64-bit integer scaled by `sizeof(*p)`). Adding or subtracting an integer offset (`ptr + n`, `ptr - n`) also scales by `sizeof(*p)`, which requires `*p` to have a fixed byte size.
 
 ```carla pointers.crl
-void bump = fn(int32* counter) {
-    counter.* += 1;
-}
+let x := 10;
+let px := &x;
+px.* = 42;
+px[0] += 1;
 ```
-
-## Calls
-
-```carla calls.crl
-int sum = fn(int a, int b) -> a + b;
-int r = sum(1, 2);
-```
-
-- `f(a, b)` calls a function.
-- `value.f()` calls an [extension function](carla/keywords/extend), passing the address of `value` as `self`. `value` must be a variable, `p.*` or `p[i]`.
-- `value::f()` does the same but also accepts a temporary value (a literal or a call result) as the receiver.
-- `fn callback(args)` calls a `fn_ref` variable. See [Fn](carla/keywords/fn).
-
-## Reserved words
-
-`as`, `break`, `const`, `constexpr`, `continue`, `defer`, `else`, `export`, `extend`, `extern`, `fn`, `for`, `if`, `let`, `mut`, `reg`, `reg_ok`, `return`, `syscall!`, `unfold`, `using` (also spelled `ns_using`), `var`, `while`. `const` is reserved but not usable yet.
 
 ## References
-- [Keywords](carla/keywords/index)
-- [Let](carla/keywords/let)
-- [Extend](carla/keywords/extend)
-- [Overview](carla/overview)
+- [Basic types](carla/basic-types)
+- [Comments](carla/comments)
 
-# C, ABI and FFI
-### Carla talks to C directly: you call C functions with `extern`, and C calls yours with `export`. There is no wrapper layer between them, so what you write in the declaration is exactly what the other side sees.
+# Fn
+### Functions are the executable units of a Carla program and are defined as typed bindings using `fn`.
 
-## Calling C from Carla
+A function definition starts with its return type, followed by `name = fn(params)`. Unlike variables, the type on the left specifies the **return type** of the function. Parameters that share the same type can omit the repeated type name (for example `fn(int a, b)`).
 
-Declare the C function with `extern` and call it like any other function. Parameter and return types must match the C declaration, so use the fixed-size types when the C side does: `int32` for `int`, `int64` for `long`, `byte*` or `c_strz` for `char*`, `generic_ptr` for `void*`.
+Single-expression functions can skip `{}` and use `->` followed by an expression ending with `;`.
 
-```carla ffi_extern.crl
-extern int32 puts = fn(c_strz text);
-extern int32 abs = fn(int32 value);
+```carla fns.crl
+-- Block function
+int a = fn(int x) {
+    let b := x + 5;
+    b * 20
+}
 
-int32 main = fn() {
-    puts("Hello from C");
-    abs(-5 as int32)
+-- Single-expression function
+@_start
+int main = fn() -> a(10) - 300;
+```
+
+## References
+- [Return](carla/return)
+- [Unfold](carla/unfold)
+- [Function references](carla/fn-ref)
+
+# Return
+### Functions can exit explicitly with `return` or implicitly via the final expression of a block without a semicolon.
+
+Inspired by Rust, omitting `;` on the last expression of a function body returns its value automatically. Multiple values matching a tuple return type can be returned with `return a, b;`.
+
+```carla return.crl
+int abc = fn() {
+    return 0;
+}
+
+int xyz = fn() {
+    0
+}
+
+using Pair = |int64, int64|;
+
+Pair make_pair = fn(int64 a, b) {
+    return a, b;
 }
 ```
 
-String literals are `c_strz`: static, zero-terminated data, ready to be passed to C. Link the library that holds the functions with `--libs` or in `target.eva` (`carla build -l shared:c`).
+## References
+- [Fn](carla/fn)
+- [Defer](carla/defer)
 
-## Calling Carla from C
+# Defer
+### `defer` schedules an expression to execute in reverse (LIFO) order right before the enclosing scope or function returns.
 
-`export` makes a function visible to the linker under its own name:
+`defer` must be followed by a valid expression ending with `;`. It is evaluated at exit paths (both explicit `return` and implicit block end), making resource cleanup deterministic without extra nesting.
 
-```carla ffi_export.crl
-export int32 add = fn(int32 a, int32 b) -> a + b;
-```
+```carla defer.crl
+const io := @import("stdio");
+..@import("strings");
 
-```c
-/* main.c */
-extern int add(int a, int b);
-
-int main(void) {
-    return add(2, 3);
+@_start
+int main = fn() {
+    defer io.println("cleanup"::to_string());
+    io.println("work"::to_string());
+    0
 }
 ```
 
-Build the Carla side as a `static-archive` or a `shared-object` (`carla build -o static-archive`) and link it with your C program.
+## References
+- [Return](carla/return)
+- [Fn](carla/fn)
 
-## Names of extension functions
+# If
+### `if` branches execution based on a `bool` condition and supports optional Go-style header bindings and inline bodies.
 
-Functions declared in an `extend` block (which only accepts function declarations, so `export` is not written inside it) get a symbol of the form `__carla_abi_extension_<type>_<name>`, so two types can have functions with the same name. The `<type>` part is written like this: a pointer adds `_P` for each level (`byte*` becomes `byte_P`), an array adds `_A<size>` and a tuple becomes `T_<elements>_E` (`|int32, int32|` becomes `T_int32_int32_E`). The receiver (`self`) is always passed as the first argument, as a **pointer** to the value.
+Conditions must have type `bool`. Each branch takes either a `{ ... }` block or `: stmt;` for a single inline expression or keyword statement (`return`, `break`, `continue`). Remember that inline `:` bodies treat identifier-led code as an expression, so an inline assignment like `: a += 1;` must be written inside `{ a += 1; }`.
 
-```carla ffi_extend.crl
-extend c_strz {
-    ulong length = fn(self) {
-        let p := self.*;
-        ulong n = 0 as ulong;
-        while p[n] != 0 {
-            n++;
-        }
-        n
+An `if ... { a } else { b }` whose branches both end in an expression without `;` of the same type produces a value. In the current compiler, assigning `let x := if ...` inside a non-`void` function treats branch tails as returns from the enclosing function, so keep value-producing `if` expressions in dedicated helper functions or `void` functions.
+
+```carla if.crl
+int max2 = fn(int a, b) {
+    if a > b { a } else { b }
+}
+
+@_start
+int main = fn() {
+    let m := max2(3, 7);
+    if m == 7 : return 0;
+    1
+}
+```
+
+## References
+- [Let](carla/let)
+- [Var](carla/var)
+- [While](carla/while)
+
+# While
+### `while` repeats a body as long as a `bool` condition holds, optionally re-evaluating a `let` or `var` header binding each iteration.
+
+If a `let` or `var` binding is present before the condition (`while let a, b := f(); cond { ... }`), the expression `f()` is evaluated and destructured on **every** iteration before `cond` is checked. `let` scopes the bindings to the loop; `var` places them in the parent scope.
+
+```carla while.crl
+@_start
+int main = fn() {
+    let i := 0;
+    while i < 5 {
+        i++;
+    }
+    0
+}
+```
+
+## References
+- [Let](carla/let)
+- [Var](carla/var)
+- [Break and Continue](carla/break-continue)
+
+# For
+### `for` supports integer range iteration, C-style three-clause loops and one-time Go-style header bindings.
+
+Carla offers three forms of `for`:
+
+* **Range loop**: `for 0..5 { ... }` (exclusive upper bound) or `for int i : 0..=3 { ... }` (inclusive upper bound, typed or `let`-inferred loop variable). Bounds must be integers of the same type.
+
+* **C-style loop**: `for int i = 0; i < 3; i++ { ... }`, where any of the three clauses can be empty (`for ; cond; { ... }`).
+
+* **Binding header**: `for var a, b := expr; cond; step { ... }`, which evaluates and destructures `expr` **once** before the first iteration (unlike `while`, which re-evaluates on every iteration).
+
+```carla for.crl
+@_start
+int main = fn() {
+    let total := 0;
+
+    for int i : 0..=3 {
+        total += i;
+    }
+
+    for int j = 0; j < 3; j++ {
+        total += j;
+    }
+
+    0
+}
+```
+
+## References
+- [While](carla/while)
+- [Break and Continue](carla/break-continue)
+- [Var](carla/var)
+
+# Break and Continue
+### `break` exits the innermost `while` or `for` loop immediately, while `continue` jumps to its next iteration step.
+
+Both keywords are valid only inside a loop body and must be terminated with `;` (unless they are the last token before `}`). In `for` loops, `continue` jumps to the step clause before re-testing the condition.
+
+```carla break_continue.crl
+@_start
+int main = fn() {
+    let sum := 0;
+    for int i : 0..10 {
+        if i == 2 : continue;
+        if i == 5 : break;
+        sum += i;
+    }
+    0
+}
+```
+
+## References
+- [While](carla/while)
+- [For](carla/for)
+
+# Extend
+### `extend` attaches functions and methods to any type—combining Data-Oriented tuple layouts with Object-Oriented call syntax.
+
+Inside `extend Type { ... }`, methods whose first parameter is `self` or `mut self` receive a pointer (`Type*`) to the receiver as a hidden first ABI argument (`__carla_abi_extension_<Type>_<method>`).
+
+How you call an extended function controls how `self` is passed:
+
+* **`value.method(...)`**: passes `&value` for a variable, or `p` directly when called on `p.*` or `p[i]` without copying.
+
+* **`expr::method(...)`**: accepts temporary rvalues (such as `"hello"::to_string()`) by storing the temporary in a caller stack slot valid until the end of the statement and passing its address as `self`.
+
+* **`Type.fn(...)`**: calls functions in `extend Type` that do not take `self` (such as constructors).
+
+```carla extend.crl
+const io := @import("stdio");
+..@import("strings");
+
+using Person = |int32, string|;
+
+extend Person {
+    Person make = fn(int32 age, c_strz name) {
+        return age, name.to_string();
+    }
+
+    void show = fn(self) {
+        if var age, name := self.*; false {}
+        io.printf("Person: %\n", name);
+    }
+
+    void birthday = fn(mut self) {
+        let p_age := self as int32*;
+        p_age.* += 1 as int32;
     }
 }
+
+@_start
+int main = fn() {
+    let p := Person.make(20 as int32, "Carla");
+    p.birthday();
+    p.show();
+    0
+}
 ```
-
-From C, that function is `__carla_abi_extension_c_strz_length`, and since `self` is a `c_strz*` it takes a pointer to a `char*`:
-
-```c
-extern unsigned long __carla_abi_extension_c_strz_length(char **self);
-```
-
-## Data layout
-
-- Integers have the size in their name (`int16` is 2 bytes, `uint64` is 8 bytes). `int` and `uint` have the native size of the target.
-- Pointers are 8 bytes.
-- A tuple is laid out like a C struct: each element is aligned to its own size, in the order they are written, and the total size is rounded up to the largest alignment.
-- `[]T` variadic parameters are passed as a tuple `|ulong, T*|`: the count and a pointer to the values.
 
 ## References
-- [Extern](carla/keywords/extern)
-- [Export](carla/keywords/export)
-- [Extend](carla/keywords/extend)
-- [Compiler features](carla/compiler-features)
+- [Using](carla/using)
+- [Operators and Pointers](carla/operators-and-pointers)
+
+# Variadics
+### Variadic parameters accept zero or more trailing arguments on the caller's stack without heap allocation.
+
+The last parameter of a function can be either a typed variadic (`[]T`) or a dynamic variadic (`[]dyn`). If you omit the parameter name, it defaults to `varargs`.
+
+* **`[]T name`**: packs all extra arguments (each strictly of type `T`) into a `|ulong, T*|` tuple (`count`, `ptr`).
+
+* **`[]dyn name`**: packs any non-`void`, non-array arguments (literals `nil` must be cast, e.g. `nil as byte*`) into `|ulong, string*, generic_ptr|` (`count`, array of type names, array of 8-byte slots). Larger values like `string` or tuples are stored as pointers in the 8-byte slot. Using `[]dyn` requires `string` and `c_strz.to_string` in scope.
+
+```carla variadics.crl
+const io := @import("stdio");
+..@import("strings");
+
+int32 sum_all = fn([]int32 nums) {
+    if var count, ptr := nums; false {}
+    let acc := 0 as int32;
+    for ulong i : (0 as ulong)..count {
+        acc += ptr[i];
+    }
+    acc
+}
+
+void log_first_type = fn([]dyn) {
+    if var count, types, raw := varargs; false {}
+    if count > (0 as ulong) {
+        io.printf("first arg type: %\n", types[0]);
+    }
+}
+
+@_start
+int main = fn() {
+    let total := sum_all(10 as int32, 20 as int32, 30 as int32);
+    log_first_type("hi", total);
+    0
+}
+```
+
+## References
+- [Fn](carla/fn)
+- [Using](carla/using)
+
+# Function references
+### `::name` takes the address of a function as a `fn_ref`, and `fn ptr(...)` invokes it indirectly.
+
+You can take `::func` only for functions whose return type is `void`, a pointer or a 64-bit integer (`unfold` functions have no address and are rejected). Because `fn_ref` is an opaque function pointer, it cannot be dereferenced with `.*` or used in pointer arithmetic; call it with `fn var_name(args...)`.
+
+```carla fn_ref.crl
+const io := @import("stdio");
+..@import("strings");
+
+void greet = fn(c_strz msg) {
+    io.println(msg.to_string());
+}
+
+void run_cb = fn(fn_ref cb, c_strz arg) {
+    fn cb(arg);
+}
+
+@_start
+int main = fn() {
+    let cb := ::greet;
+    run_cb(cb, "Callback ok");
+    0
+}
+```
+
+## References
+- [Fn](carla/fn)
+- [Unfold](carla/unfold)
+
+# Unfold
+### `unfold` forward-declares a function signature so it can be called before its body is defined.
+
+In Carla, regular symbols cannot be redefined in the same scope (`name is already known`). `unfold` registers a forward prototype (`UnfoldFunction`) that is explicitly replaced when the real function definition appears later. An `unfold` declaration must specify a return type and end with `;` instead of a body.
+
+```carla unfold.crl
+unfold int add = fn(int a, b);
+
+@_start
+int main = fn() {
+    add(2, 3) - 5
+}
+
+int add = fn(int a, b) -> a + b;
+```
+
+## References
+- [Fn](carla/fn)
+- [Function references](carla/fn-ref)
+
+# Extern and Export
+### `extern` declares functions provided by external object files or libraries, while `export` marks symbols for linkage visibility.
+
+`extern` declarations require an explicit return type and end with `;` (external variables are parsed as `todo!()` in codegen and are not supported yet). Prefixing a function definition with `export` emits the `export` directive in the generated IR.
+
+```carla export.crl
+export int exported_add = fn(int a, b) -> a + b;
+
+@_start
+int main = fn() {
+    exported_add(1, 2) - 3
+}
+```
+
+## References
+- [Fn](carla/fn)
+- [Unfold](carla/unfold)
+
+# Constexpr
+### `constexpr` evaluates a compile-time Runa (Lua) condition and keeps or discards the following block before IR generation.
+
+Conditions use `runa:` inside `constexpr(runa: <lua_expr>)`, reading target variables such as `os` and `arch` defined in `core/constexpr.lua`. If the expression evaluates to false, the compiler consumes and drops the guarded block or statement completely so target-specific code never reaches the backend on mismatched platforms.
+
+```carla constexpr.crl
+const io := @import("stdio");
+..@import("strings");
+
+@_start
+int main = fn() {
+    constexpr(runa: os == Linux and arch == x86_64) {
+        io.println("Linux x86_64"::to_string());
+    }
+    0
+}
+```
+
+## References
+- [Syscall](carla/syscall)
+- [CLI and Project](carla/cli)
+
+# Syscall
+### `syscall!` emits a direct operating-system syscall instruction with a hexadecimal syscall number.
+
+Syntax is `syscall! 0xNN(args...)`, returning an `int`. Because syscall numbers and ABI register mappings depend on the OS and CPU architecture, `syscall!` is normally wrapped inside `constexpr(runa: ...)`.
+
+```carla syscall.crl
+int write_stdout = fn(byte* data, uint size) {
+    constexpr(runa: os == Linux and arch == x86_64) {
+        return syscall! 0x1(1, data, size);
+    }
+}
+
+@_start
+int main = fn() {
+    write_stdout("hi\n", 3 as uint);
+    0
+}
+```
+
+## References
+- [Constexpr](carla/constexpr)
+- [Stdlib](stdlib)
+
+# Reg
+### `reg[...]` and `reg_ok[...]` describe hardware registers, SIMD lanes, memory-mapped addresses and I/O ports directly in the language.
+
+Arguments inside `[...]` are read as raw hardware descriptors: `KIND, target[, size][, lane_ty, lane_idx][, ro|wo|rw][, lo..hi|lo..=hi]`.
+
+* **Location kinds**: `sreg` (special/system register), `vreg` (SIMD vector register, up to 2048 bits), `mem` (memory-mapped address, default 8 bits) and `io` (I/O port, default 8 bits). Note: because `reg` is a reserved keyword in the lexer, passing `reg` as the first kind argument inside `reg[reg, ...]` or `reg_ok[reg, ...]` currently triggers a parser mismatch; use `sreg`, `vreg`, `mem` or `io`. Also avoid naming an `@import` alias `io` in the same file as `reg[io, ...]` or `reg_ok[io, ...]`, since Norn substitutes the alias identifier.
+
+* **Modifiers**: `ro`, `wo` or `rw` (default `rw`) enforce read/write checks at compile time; SIMD lane types are `u8`..`u128`, `i8`..`i128`, `f16`, `f32`, `f64`.
+
+* **Slices**: a bit slice (`lo..hi` or `lo..=hi`) is not a plain value on its own—read it with `.*` and write it with `= 0b...` using a binary literal that fits the slice width. A whole SIMD lane without a bit range is a value of that lane's type and supports normal expressions, `+=` and `++`.
+
+* **Probing**: `reg_ok[...]` validates the descriptor at compile time and evaluates to a `bool` (`true` if valid, `false` otherwise).
+
+```carla reg_ok.crl
+@_start
+int main = fn() {
+    let has_mem := reg_ok[mem, 0x2000, 32, ro];
+    let has_io := reg_ok[io, 0x25, 8, 0..=3];
+    let has_vreg := reg_ok[vreg, ymm0, 256, u32, 5];
+
+    if has_mem && has_io && has_vreg : return 0;
+    1
+}
+```
+
+## References
+- [Syntax basics](carla/syntax-basics)
+- [Constexpr](carla/constexpr)
+
+# CLI and Project
+### The `carla` CLI initializes workspaces, compiles targets configured in `target.eva`, flashes microcontrollers and manages packages.
+
+A project workspace created by `carla init` contains `src/main.crl`, `core/constexpr.lua`, `target.eva`, `Sake` and `target/`. Commands available in the CLI:
+
+* **`carla init`**: creates the default project structure in the current directory.
+
+* **`carla build`**: runs Norn, Runa, the Carla compiler and Morgana workers via `Sake`. Flags: `-C` / `--constexpr <file>`, `-m` / `--main <file>`, `-M` / `--mcu <board>`, `-t` / `--target <arch-os>`, `-o` / `--output-format <native-bin,static-archive,shared-object>` and `-l` / `--libs <shared:name,static:name>`.
+
+* **`carla upload`**: flashes `target/<target>` to an MCU. Flags: `-t` / `--target <arch>`, `-m` / `--mcu <board>`, `-b` / `--baudrate <rate>` (default `115200`) and `-d` / `--device <path>` (default `/dev/ttyUSB0` on Linux).
+
+* **`carla pkg`**: installs or updates packages. Flags: `-i` / `--install <pkg>`, `-u` / `--update <pkg>`, `-p` / `--provider <name>` (default `github`), `-g` / `--global` and `-h` / `--help`.
+
+* **`carla version` and `carla help`**: display compiler version and available commands.
+
+* **`--platform:<ns>`**: global compiler trick that switches default flag lookups from `@target` in `target.eva` to `@<ns>` (for example `carla upload --platform:esp32`).
+
+```sh cli.sh
+carla init
+carla build
+carla build -t x86_64-linux -o native-bin,shared-object -l static:foo
+carla upload -t xtensa_lx7 -m esp32 -b 115200 -d /dev/ttyUSB0
+carla pkg --install author@lib --global
+```
+
+## References
+- [Overview](ai_memory/overview.md)
+- [Constexpr](carla/constexpr)
