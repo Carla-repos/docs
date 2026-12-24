@@ -8,7 +8,7 @@ const carlaVersionUrl =
 
 /// The version that the site shows. Until GitHub answers, or if it doesn't,
 /// it is this one.
-final carlaVersion = ValueNotifier('26.4 patch 4 (alpha)');
+final carlaVersion = ValueNotifier('26.4 patch 5 (alpha)');
 
 final _declaration = RegExp(
   r'^\s*(?:pub\s+)?const\s+CARLA_VERSION\s*:[^=\n]*=\s*'

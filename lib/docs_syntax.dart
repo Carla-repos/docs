@@ -160,12 +160,12 @@ final carlaSyntax = LangSyntax(
     SyntaxRule(Tok.control, r'(?<=\bruna:[^\n)]*)\b(?:and|or|not)\b'),
     SyntaxRule(
       Tok.property,
-      r'(?<=\bruna:[^\n)]*)\b(?:os|arch|larch|wide|floats)\b',
+      r'(?<=\bruna:[^\n)]*)\b(?:os|arch|larch|chip|libc|wide|floats|pretty)\b',
     ),
     // places of the hardware: reg[io, 0x25, 8, 0..3]
-    SyntaxRule(Tok.type, r'(?<=\breg\[)(?:reg|sreg|vreg|mem|io)\b'),
-    SyntaxRule(Tok.constant, r'(?<=\breg\[[^\]\n]*)\b(?:ro|wo|rw)\b'),
-    SyntaxRule(Tok.special, r'\breg(?=\[)|\bsyscall!|\bset_symbol!'),
+    SyntaxRule(Tok.type, r'(?<=\breg(?:_ok)?\[)(?:reg|sreg|vreg|mem|io)\b'),
+    SyntaxRule(Tok.constant, r'(?<=\breg(?:_ok)?\[[^\]\n]*)\b(?:ro|wo|rw)\b'),
+    SyntaxRule(Tok.special, r'\breg(?:_ok)?(?=\[)|\bsyscall!|\bset_symbol!'),
     SyntaxRule(
       Tok.directive,
       r'(?:\.\.)?@_?[A-Za-z]\w*|(?<!\w)[$#][A-Za-z_]\w*',
@@ -176,7 +176,7 @@ final carlaSyntax = LangSyntax(
     ),
     SyntaxRule(
       Tok.keyword,
-      r'\b(?:fn|let|var|const|mut|using|ns_using|as|concept|extend|namespace|unfold|extern|export|our|self|varargs|dyn)\b',
+      r'\b(?:fn|let|var|const|mut|using|ns_using|as|concept|extend|namespace|unfold|extern|export|our|self|varargs|dyn|sizeof)\b',
     ),
     SyntaxRule(Tok.constant, r'\b(?:true|false|nullptr|nil)\b'),
     SyntaxRule(

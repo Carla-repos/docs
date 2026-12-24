@@ -8591,7 +8591,7 @@ p=p>=0?new A.Z(s+p,r.gJ()):A.X(A.bL())
 o=p.b.c
 if(o!=null)m.m(0,p.a,A.bA(o,!0,!1,!1))}return new A.a86(c,b,a,d,e,n,m)},
 aID(a,b){return A.nc(B.h_,b,a,B.OG,B.Lm)},
-aI7(a,b,c,d){return A.nc(B.nI,b,a,B.Op,A.b([B.V7,B.UX,B.VG,B.AA,B.Va,new A.aq(B.bp,"\\b(?:"+c+")\\b",null),B.UU,new A.aq(B.bw,"\\b(?:int|char|void|long|short|unsigned|signed|float|double|bool|"+d+")\\b",null),B.Az,B.Vj,B.VD,B.V3],t.Z9))},
+aI7(a,b,c,d){return A.nc(B.nI,b,a,B.Op,A.b([B.V5,B.UX,B.VF,B.AA,B.V7,new A.aq(B.bp,"\\b(?:"+c+")\\b",null),B.UU,new A.aq(B.bw,"\\b(?:int|char|void|long|short|unsigned|signed|float|double|bool|"+d+")\\b",null),B.Az,B.Vg,B.VC,B.V2],t.Z9))},
 aYS(a){var s,r=a.toLowerCase()
 A:{if("carla"===r||"crl"===r){s=$.aMq()
 break A}if("morgana"===r||"morg"===r||"ir"===r){s=$.aMz()
@@ -20239,7 +20239,7 @@ r.toString
 A.eT(r)
 q=a.h(0,"swipeEdge")
 q.toString
-return new A.NV(s,r,B.LB[A.e3(q)])},
+return new A.NV(s,r,B.LC[A.e3(q)])},
 Dd:function Dd(a,b){this.a=a
 this.b=b},
 NV:function NV(a,b,c){this.a=a
@@ -22538,7 +22538,7 @@ if(a.as!==q)return q?-1:1
 return 0},
 aOR(a,b){var s=A.U(b).i("a_<1,dL>")
 s=A.Y(new A.a_(b,new A.a4n(),s),s.i("ak.E"))
-return A.aO8(!0,s,a,B.M3,!0,B.Gq,null)},
+return A.aO8(!0,s,a,B.M4,!0,B.Gq,null)},
 ayy(a){var s
 try{a.dA()}catch(s){a.Oz()}a.w=B.a1D
 try{a.bd(A.aYr())}catch(s){}},
@@ -23153,7 +23153,7 @@ _.as=!0
 _.at=!1
 _.$ti=d},
 A9(a,b){var s
-if(a.j(0,b))return new A.K1(B.M1)
+if(a.j(0,b))return new A.K1(B.M2)
 s=A.b([],t.fJ)
 A.bS()
 a.n0(new A.a7s(b,A.aw(t.u),s))
@@ -26765,7 +26765,7 @@ _.b=b
 _.c=c
 _.d=d},
 awA:function awA(){},
-a67(a,b,c,d){var s=A.b([],t.s),r=new A.zV(c,b,a,s,d,B.Mh,null,null)
+a67(a,b,c,d){var s=A.b([],t.s),r=new A.zV(c,b,a,s,d,B.Mi,null,null)
 r.Q=A.aJF(c,s,!0)
 return r},
 v9:function v9(){},
@@ -27668,7 +27668,7 @@ aSe(a,b,c){var s,r,q,p,o,n=c.a
 n===$&&A.a()
 n=A.bx(n,200)
 s=A.bx(A.a3v(c,B.pg,B.L5),24)
-r=A.bx(A.a3v(c,B.pg,B.LS),32)
+r=A.bx(A.a3v(c,B.pg,B.LT),32)
 q=A.bx(c.a,10)
 p=A.bx(c.a,12)
 c.d===$&&A.a()
@@ -29710,7 +29710,7 @@ vR(){var s=this.Q
 s===$&&A.a()
 return s},
 vS(a,b,c,d){var s,r,q,p
-if(a<0||b<0)return B.Mi
+if(a<0||b<0)return B.Mj
 s=this.a
 s===$&&A.a()
 s=s.a
@@ -29729,7 +29729,7 @@ l.push(new A.eb(n[0],n[1],n[2],n[3],B.l8[m]))}return l},
 cX(a){var s,r,q=this.a
 q===$&&A.a()
 s=q.a.getGlyphPositionAtCoordinate(a.a,a.b)
-r=B.LE[J.an(s.affinity.value)]
+r=B.LF[J.an(s.affinity.value)]
 return new A.af(J.an(s.pos),r)},
 Kz(a){var s=this.a
 s===$&&A.a()
@@ -30228,7 +30228,7 @@ A.p2.prototype={
 I(){return"CanvasKitVariant."+this.b}}
 A.a55.prototype={
 gme(){var s=this.b,r=s==null?null:s.canvasKitVariant
-return A.aP1(B.LM,r==null?"auto":r)},
+return A.aP1(B.LN,r==null?"auto":r)},
 gGQ(){var s,r=this.b
 if(r==null)s=null
 else{r=r.canvasKitMaximumSurfaces
@@ -34947,7 +34947,7 @@ if(m.f!==B.oS){m.f=B.oS
 m.QG()}}return m.d.a.a0t(a)},
 QG(){var s,r
 for(s=this.w,r=0;r<s.length;++r)s[r].$1(this.f)},
-a0s(a){if(B.b.v(B.LW,a))return this.f===B.hG
+a0s(a){if(B.b.v(B.LX,a))return this.f===B.hG
 return!1}}
 A.a4R.prototype={
 $0(){return new A.jG(Date.now(),0,!1)},
@@ -42175,7 +42175,7 @@ if(o>0)return s
 return null}}
 A.alk.prototype={
 E(a,b){this.NX(b,0,b.length,!1)},
-b_(){this.NX(B.M_,0,0,!0)}}
+b_(){this.NX(B.M0,0,0,!0)}}
 A.av5.prototype={
 NX(a,b,c,d){var s=this.b.ao3(a,b,c,d)
 if(s!=null)this.a.h8(s,0,s.length,d)}}
@@ -46952,7 +46952,7 @@ r=A.uD(B.PA,B.h,r==null?1:r)
 r.toString
 q=p.az(q.gA())
 if(q==null)q=1
-return A.aTx(A.aFx(null,B.o,new A.us(q,B.Lz,new A.cY(B.BY,this.e)),s,1,B.U7),r)}}
+return A.aTx(A.aFx(null,B.o,new A.us(q,B.LA,new A.cY(B.BY,this.e)),s,1,B.U7),r)}}
 A.Ip.prototype={
 l(){var s=this,r=s.aQ$
 if(r!=null)r.K(s.gip())
@@ -50035,7 +50035,7 @@ A.wh.prototype={
 I(){return"_CornerId."+this.b}}
 A.md.prototype={}
 A.uu.prototype={
-kZ(){var s,r,q,p=this,o=A.aWB(B.LP,new A.aaO(p,p.b.gaN().V(0,p.a.gaN()))),n=p.a
+kZ(){var s,r,q,p=this,o=A.aWB(B.LQ,new A.aaO(p,p.b.gaN().V(0,p.a.gaN()))),n=p.a
 n.toString
 s=o.a
 r=p.pk(n,s)
@@ -51056,7 +51056,7 @@ return new A.wN(s.d,s.c,null)},
 $S:570}
 A.wN.prototype={
 H(a){var s=null
-return A.aE5(A.azk(B.U,s,s,B.M8,A.aBb(),s,new A.aqs(this),s,A.b([new A.SE(this.d,s,s,A.aBc(),!0,s,s)],t.Ql),!1,!0,s,B.B1))}}
+return A.aE5(A.azk(B.U,s,s,B.M9,A.aBb(),s,new A.aqs(this),s,A.b([new A.SE(this.d,s,s,A.aBc(),!0,s,s)],t.Ql),!1,!0,s,B.B1))}}
 A.aqs.prototype={
 $2(a,b){this.a.c.$1(b)
 return!1},
@@ -54491,7 +54491,7 @@ r.f=s.d},
 $S:0}
 A.N2.prototype={
 H(a){var s=this.c.S(0,new A.i(0,40.95))
-return A.aFx(A.Ky(null,B.FQ,!0),B.U,new A.us(1,B.Mq,new A.cY(B.BW,B.l)),s,1.25,B.U8)}}
+return A.aFx(A.Ky(null,B.FQ,!0),B.U,new A.us(1,B.Mr,new A.cY(B.BW,B.l)),s,1.25,B.U8)}}
 A.q1.prototype={
 I(){return"MaterialType."+this.b}}
 A.AL.prototype={
@@ -54695,7 +54695,7 @@ A.V_.prototype={}
 A.QW.prototype={}
 A.NG.prototype={
 a5A(a){var s=t.Tr
-s=A.Y(new A.a_(B.LO,new A.ac6(a),s),s.i("ak.E"))
+s=A.Y(new A.a_(B.LP,new A.ac6(a),s),s.i("ak.E"))
 return s},
 j(a,b){if(b==null)return!1
 if(this===b)return!0
@@ -54754,7 +54754,7 @@ q=this.a
 n=A.aCo(new A.ej(new A.a8(0,1/0,48,1/0),new A.br(B.on,new A.cM(B.bZ,m,m,q.Q,m),m),m),B.a1,B.a_,o)
 return new A.Nf(A.bH(!0,A.fA(!1,m,!0,A.aEJ(n,B.b4,m,o),m,!0,m,m,m,new A.T9(m,s.y),m,m,m,this.gIo(),m,m,m,m),!1,m,!0,!1,m,!1,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,B.iz,m,m,m,m,m,m,m),m)}}
 A.wV.prototype={
-ae(){return new A.Gh(B.M9,this.$ti.i("Gh<1>"))}}
+ae(){return new A.Gh(B.Ma,this.$ti.i("Gh<1>"))}}
 A.Gh.prototype={
 aw(){this.aT()
 this.Sw()},
@@ -59833,7 +59833,7 @@ return new A.mY(r.a.d9(s.giG()),r.b,r.c)},
 cX(a){var s=this.b
 return s.a.c.cX(a.V(0,s.giG()))},
 qc(){var s,r,q=this.b,p=q.giG()
-if(!isFinite(p.a)||!isFinite(p.b))return B.Mj
+if(!isFinite(p.a)||!isFinite(p.b))return B.Mk
 s=q.f
 if(s==null){s=q.a.c.qc()
 q.f=s}if(p.j(0,B.h))r=s
@@ -69992,7 +69992,7 @@ break
 case 1:return A.M(q,r)}})
 return A.N($async$Ef,r)},
 a9f(a,b){var s,r,q,p
-if(a===b)return B.Me
+if(a===b)return B.Mf
 s=A.b([],t.QP)
 if(a==null)s.push(b)
 else{r=B.b.eq(B.eZ,a)
@@ -72021,7 +72021,7 @@ A.lC.prototype={}
 A.O_.prototype={
 ln(a,b){var s,r,q,p,o,n=$.V.ac$.d.c
 if(n==null||n.e==null)return!1
-for(s=t.v,r=0;r<2;++r){q=B.LX[r]
+for(s=t.v,r=0;r<2;++r){q=B.LY[r]
 p=n.e
 p.toString
 o=A.ay0(p,q,s)
@@ -72354,7 +72354,7 @@ r=n.gadu()
 q=n.a
 q=q.ch
 q.toString
-l.a=A.aDU(!0,A.azk(B.o,r,s,q,A.aBb(),n.gaeY(),m,n.gafq(),B.Ma,!0,!0,"nav",B.a0_),"Navigator Scope",!0,m,m,m,m)}else{s=n.a.z
+l.a=A.aDU(!0,A.azk(B.o,r,s,q,A.aBb(),n.gaeY(),m,n.gafq(),B.Mb,!0,!0,"nav",B.a0_),"Navigator Scope",!0,m,m,m,m)}else{s=n.a.z
 if(s!=null){r=s.d
 r===$&&A.a()
 q=s.e
@@ -74736,7 +74736,7 @@ h.Gf()
 r=h.ga9Y()
 q=q.uH
 h.e!==$&&A.aW()
-h.e=new A.Ph(s,new A.bP(B.Oi,l),new A.pY(),p,B.cx,0,k,h.gacd(),h.gacf(),r,B.cx,0,j,h.gac7(),h.gac9(),r,i,B.M2,f,g.CW,g.cx,g.cy,o,g,n,m,g.x,q,new A.KG(),new A.KG())
+h.e=new A.Ph(s,new A.bP(B.Oi,l),new A.pY(),p,B.cx,0,k,h.gacd(),h.gacf(),r,B.cx,0,j,h.gac7(),h.gac9(),r,i,B.M3,f,g.CW,g.cx,g.cy,o,g,n,m,g.x,q,new A.KG(),new A.KG())
 return h},
 xf(a,b){var s,r,q,p=this,o=p.a.c,n=o.a.a.length
 if(n<a.b||n<a.a)return
@@ -78152,7 +78152,7 @@ if(b==null)return!1
 if(J.Q(b)!==A.o(s))return!1
 return b instanceof A.dY&&b.a===s.a&&b.b==s.b&&b.c==s.c&&b.d===s.d&&A.cl(null,null)},
 gq(a){var s=this
-return A.J(s.a,s.b,s.c,s.d,A.bi(B.M0),B.a,B.a,B.a,B.a,B.a,B.a,B.a,B.a,B.a,B.a,B.a,B.a,B.a,B.a,B.a)},
+return A.J(s.a,s.b,s.c,s.d,A.bi(B.M1),B.a,B.a,B.a,B.a,B.a,B.a,B.a,B.a,B.a,B.a,B.a,B.a,B.a,B.a,B.a)},
 k(a){return"IconData(U+"+B.c.op(B.j.mV(this.a,16).toUpperCase(),5,"0")+")"}}
 A.pJ.prototype={
 c8(a){return!this.w.j(0,a.w)},
@@ -79234,7 +79234,7 @@ b=r?a1:a3.fr
 if(b==null)b=a2.b.c.z
 a3=r?a1:a3.fx
 if(a3==null)a3=a2.b.c.Q
-a=new A.AU(a4,s,q,p,m,o,n,a5,g===!0,a6,a7,i,h,l,k,j,f,new A.tF(a1),B.Mc,e===!0,d,c,b,a3,A.aQk(a2))
+a=new A.AU(a4,s,q,p,m,o,n,a5,g===!0,a6,a7,i,h,l,k,j,f,new A.tF(a1),B.Md,e===!0,d,c,b,a3,A.aQk(a2))
 if(!a.j(0,a0.e))a0.ad(new A.aqi(a0,a))},
 zi(){if(this.d==null)this.pU()},
 HC(){this.pU()},
@@ -85299,7 +85299,7 @@ r.yd()
 return s.aL()},
 l(){var s,r,q,p,o=this
 for(s=o.b,r=s.length,q=o.gEh(),p=0;p<s.length;s.length===r||(0,A.r)(s),++p)s[p].K(q)
-o.b=B.Md
+o.b=B.Me
 o.y=!1
 o.dz()},
 dZ(a,b){return a.mn(b)},
@@ -86266,7 +86266,7 @@ s=(s.length===0?"TableRow(no children":"TableRow("+A.k(s))+")"
 return s.charCodeAt(0)==0?s:s}}
 A.hm.prototype={}
 A.Dk.prototype={
-bY(){return new A.XR(B.M5,A.cW(t.h),this,B.a6)},
+bY(){return new A.XR(B.M6,A.cW(t.h),this,B.a6)},
 aF(a){var s,r,q,p,o,n,m=this,l=m.c,k=l.length
 l=k!==0?l[0].c.length:0
 s=a.an(t.I).w
@@ -86275,7 +86275,7 @@ q=t.S
 p=t.rZ
 o=t.bu
 n=A.b([],t.n)
-l=new A.v4(B.M4,l,k,m.d,B.oM,s,m.r,r,B.mg,null,A.q(q,p),A.q(q,o),A.q(p,o),n,new A.aF(),A.ag())
+l=new A.v4(B.M5,l,k,m.d,B.oM,s,m.r,r,B.mg,null,A.q(q,p),A.q(q,o),A.q(p,o),n,new A.aF(),A.ag())
 l.aE()
 k=A.b([],t.iG)
 B.b.sC(k,l.M*l.O)
@@ -86328,7 +86328,7 @@ n=new A.kp(q,new A.atU())
 m=A.b([],t.lD)
 for(p=a.c,l=c.p3,k=t.PN,j=0;j<p.length;++j){i=p[j]
 h=n.p()
-g=h?q.gJ().b:B.M6
+g=h?q.gJ().b:B.M7
 h=i.c
 f=h.length
 e=A.b(new Array(f),k)
@@ -88835,7 +88835,7 @@ return $.a7.X_(A.av([B.Aw,this.d],s,s)).oD(a,b)},
 k(a){return"RouterConfiguration: "+A.k(this.a.a.a)},
 anB(){var s,r,q,p,o,n=new A.ct("")
 n.a="Full paths for routes:\n"
-this.O7(this.a.a.a,"",B.M7,n)
+this.O7(this.a.a.a,"",B.M8,n)
 s=this.e
 if(s.a!==0){n.a+="known full paths for route names:\n"
 for(s=new A.dg(s,A.l(s).i("dg<1,2>")).gX(0);s.p();){r=s.d
@@ -89129,7 +89129,7 @@ A.c7.prototype={
 mO(a){var s=this,r=a.d
 if(r.e!=null){r=A.Y(s.a,t._W)
 r.push(a)
-return s.qf(r)}return s.qf(A.aFQ(s.a,r.a,a,B.Mb))},
+return s.qf(r)}return s.qf(A.aFQ(s.a,r.a,a,B.Mc))},
 D(a,b){var s,r,q,p,o,n,m=this,l=m.a,k=A.aFR(l,b)
 if(k===l)return m
 s=A.azy(k)
@@ -94427,8 +94427,8 @@ B.BG=new A.dw(0,-1)
 B.bS=new A.DS(0,"clamp")
 B.FN=new A.t(0,0.03529411764705882,0.0196078431372549,0.06274509803921569,B.e)
 B.FT=new A.t(0.9490196078431372,0.03529411764705882,0.0196078431372549,0.06274509803921569,B.e)
-B.Mu=s([B.FN,B.FT],t.t_)
-B.Jw=new A.jV(B.BG,B.mV,B.bS,B.Mu,null,null)
+B.Mv=s([B.FN,B.FT],t.t_)
+B.Jw=new A.jV(B.BG,B.mV,B.bS,B.Mv,null,null)
 B.Cj=new A.bz(null,null,null,null,null,B.Jw,B.D)
 B.Ck=new A.ya(1,"contain")
 B.Cl=new A.ya(2,"cover")
@@ -94686,7 +94686,7 @@ B.E4=new A.ak1()
 B.a3=new A.QE()
 B.d4=new A.ak6()
 B.ei=new A.QJ(0,0,0,0)
-B.Mc=s([],A.ao("v<a2Y>"))
+B.Md=s([],A.ao("v<a2Y>"))
 B.a3h=new A.akd()
 B.bk={}
 B.b5=new A.bG(B.bk,[],t.li)
@@ -95349,13 +95349,13 @@ B.Jy=new A.pV(B.d1,A.ao("pV<eJ>"))
 B.Jz=new A.a8n(1,"drawer")
 B.JA=new A.AD(null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null)
 B.aH=new A.eN(1,"string")
-B.V_=new A.aq(B.aH,'"(?:\\\\.|[^"\\\\\\n])*"',"\\{\\}")
+B.UZ=new A.aq(B.aH,'"(?:\\\\.|[^"\\\\\\n])*"',"\\{\\}")
 B.cy=new A.eN(0,"comment")
-B.V6=new A.aq(B.cy,"'[^\\n]*",null)
+B.V4=new A.aq(B.cy,"'[^\\n]*",null)
 B.cA=new A.eN(7,"directive")
-B.VA=new A.aq(B.cA,"@[A-Za-z_]\\w*",null)
+B.Vz=new A.aq(B.cA,"@[A-Za-z_]\\w*",null)
 B.bT=new A.eN(11,"property")
-B.Vq=new A.aq(B.bT,"\\b[A-Za-z_]\\w*(?=\\s*:)",null)
+B.Vn=new A.aq(B.bT,"\\b[A-Za-z_]\\w*(?=\\s*:)",null)
 B.dy=new A.eN(3,"constant")
 B.Ay=new A.aq(B.dy,"\\b(?:true|false|nil)\\b",null)
 B.bo=new A.eN(2,"number")
@@ -95363,12 +95363,12 @@ B.AC=new A.aq(B.bo,"-?\\b\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?\\b",null)
 B.ba=new A.eN(8,"special")
 B.UY=new A.aq(B.ba,"\\b(?:env|ref|if|else|coalesce|important|clamp|format|upper|lower|trim|startswith|endswith|contains|keys|values|entries|merge|deepmerge|absolute|basename|extname|debug)(?=\\()",null)
 B.bw=new A.eN(6,"type")
-B.Vk=new A.aq(B.bw,"(?<=\\bref\\()\\w+",null)
+B.Vh=new A.aq(B.bw,"(?<=\\bref\\()\\w+",null)
 B.bE=new A.eN(10,"function")
-B.VW=new A.aq(B.bE,"\\b[A-Za-z_]\\w*(?=\\()",null)
+B.VV=new A.aq(B.bE,"\\b[A-Za-z_]\\w*(?=\\()",null)
 B.cz=new A.eN(13,"punct")
 B.UR=new A.aq(B.cz,"[\\[\\]{}(),:]",null)
-B.JC=s([B.V_,B.V6,B.VA,B.Vq,B.Ay,B.AC,B.UY,B.Vk,B.VW,B.UR],t.Z9)
+B.JC=s([B.UZ,B.V4,B.Vz,B.Vn,B.Ay,B.AC,B.UY,B.Vh,B.VV,B.UR],t.Z9)
 B.JD=s([0,6,12,18],t.t)
 B.RR=new A.fa(["Rust","axum",309695,11.1])
 B.RS=new A.fa(["Carla","carla-http",287693,13.6])
@@ -95391,49 +95391,49 @@ B.S_=new A.fa(["Bun","Bun.serve, 6 processes",247806,124.8])
 B.JJ=s([B.S1,B.RV,B.S3,B.S_],t.yl)
 B.a2z=new A.wW("HTTP/3","24 connections, 16 requests at a time in each. Node has no HTTP/3 server. axum has none of its own: here quinn receives the requests.",B.JJ)
 B.pb=s([B.a2x,B.a2y,B.a2z],A.ao("v<wW>"))
-B.LR=s([1373.2198709594231,-1100.4251190754821,-7.278681089101213],t.n)
-B.Lx=s([-271.815969077903,559.6580465940733,-32.46047482791194],t.n)
+B.LS=s([1373.2198709594231,-1100.4251190754821,-7.278681089101213],t.n)
+B.Ly=s([-271.815969077903,559.6580465940733,-32.46047482791194],t.n)
 B.MR=s([1.9622899599665666,-57.173814538844006,308.7233197812385],t.n)
-B.JM=s([B.LR,B.Lx,B.MR],t.zg)
+B.JM=s([B.LS,B.Ly,B.MR],t.zg)
 B.pc=s(["text","multiline","number","phone","datetime","emailAddress","url","visiblePassword","name","address","none","webSearch","twitter"],t.s)
 B.JP=s([239,191,189],t.t)
-B.VU=new A.aq(B.cy,"#[^\\n]*",null)
-B.VI=new A.aq(B.aH,"\\bh(?:[0-9a-fA-F]{2})+\\b",null)
-B.Vo=new A.aq(B.cA,"::\\w+::|@_|(?<=\\bbr )\\w+|(?<=\\b(?:brez|brnz) \\w+, )\\w+",null)
+B.VT=new A.aq(B.cy,"#[^\\n]*",null)
+B.VH=new A.aq(B.aH,"\\bh(?:[0-9a-fA-F]{2})+\\b",null)
+B.Vl=new A.aq(B.cA,"::\\w+::|@_|(?<=\\bbr )\\w+|(?<=\\b(?:brez|brnz) \\w+, )\\w+",null)
 B.bU=new A.eN(5,"control")
-B.Ve=new A.aq(B.bU,"\\b(?:br|brez|brnz|ret|call|call_indirect)\\b",null)
-B.Vu=new A.aq(B.ba,"\\b(?:syscall|(?:reg|sreg|vreg|io|mem)_(?:load|store|get|set))\\b",null)
+B.Vb=new A.aq(B.bU,"\\b(?:br|brez|brnz|ret|call|call_indirect)\\b",null)
+B.Vs=new A.aq(B.ba,"\\b(?:syscall|(?:reg|sreg|vreg|io|mem)_(?:load|store|get|set))\\b",null)
 B.VN=new A.aq(B.bE,"\\b[A-Za-z_]\\w*(?=\\()|(?<=\\bptr_to )\\w+",null)
 B.bp=new A.eN(4,"keyword")
 B.UT=new A.aq(B.bp,"\\b(?:extern|export|unfold|alloc|store|storep|load|deref|move|ptr_to|cast|pack|extract|str|add|sub|mul|[su]div|[su]rem|and|or|xor|shl|shr|sar|eq|ne|[su](?:lt|le|gt|ge)|f(?:add|sub|mul|div|rem|eq|ne|lt|le|gt|ge))\\b",null)
-B.Vg=new A.aq(B.bw,"\\b(?:[iu](?:8|16|32|64|128|256|512|1024|2048)|u?int|f(?:16|32|64)|ptr|void)\\b",null)
-B.VQ=new A.aq(B.bo,"\\b0x[0-9A-Fa-f]+\\b|-?\\b\\d+\\b",null)
+B.Vd=new A.aq(B.bw,"\\b(?:[iu](?:8|16|32|64|128|256|512|1024|2048)|u?int|f(?:16|32|64)|ptr|void)\\b",null)
+B.VP=new A.aq(B.bo,"\\b0x[0-9A-Fa-f]+\\b|-?\\b\\d+\\b",null)
 B.cS=new A.eN(12,"operator")
-B.VV=new A.aq(B.cS,"=",null)
+B.VU=new A.aq(B.cS,"=",null)
 B.UQ=new A.aq(B.cz,"[{}(),:]",null)
-B.K0=s([B.VU,B.VI,B.Vo,B.Ve,B.Vu,B.VN,B.UT,B.Vg,B.VQ,B.VV,B.UQ],t.Z9)
-B.Vv=new A.aq(B.cy,"//[^\\n]*",null)
-B.Vt=new A.aq(B.aH,'"(?:\\\\.|[^"\\\\\\n])*"',"\\{[^}\\n]+\\}|\\\\.")
+B.K0=s([B.VT,B.VH,B.Vl,B.Vb,B.Vs,B.VN,B.UT,B.Vd,B.VP,B.VU,B.UQ],t.Z9)
+B.Vt=new A.aq(B.cy,"//[^\\n]*",null)
+B.Vr=new A.aq(B.aH,'"(?:\\\\.|[^"\\\\\\n])*"',"\\{[^}\\n]+\\}|\\\\.")
 B.iU=new A.eN(9,"note")
-B.Vh=new A.aq(B.iU,"`[^`]*`","\\{[^}\\n]+\\}")
-B.VE=new A.aq(B.ba,"\\$\\w+",null)
-B.VK=new A.aq(B.bw,"\\b\\w+(?:::\\w+)+\\b|(?<=\\barchitecture )\\w+",null)
-B.VX=new A.aq(B.bp,"\\b(?:rule|runner|architecture|dependencies|override|amends)\\b",null)
-B.Vc=new A.aq(B.bU,"\\b(?:when|and|or|die|log)\\b|-(?:eq|ne)\\b",null)
-B.V5=new A.aq(B.bT,"\\b[\\w-]+(?=\\s*=>)",null)
+B.Ve=new A.aq(B.iU,"`[^`]*`","\\{[^}\\n]+\\}")
+B.VD=new A.aq(B.ba,"\\$\\w+",null)
+B.VJ=new A.aq(B.bw,"\\b\\w+(?:::\\w+)+\\b|(?<=\\barchitecture )\\w+",null)
+B.VW=new A.aq(B.bp,"\\b(?:rule|runner|architecture|dependencies|override|amends)\\b",null)
+B.V9=new A.aq(B.bU,"\\b(?:when|and|or|die|log)\\b|-(?:eq|ne)\\b",null)
+B.V3=new A.aq(B.bT,"\\b[\\w-]+(?=\\s*=>)",null)
 B.Ax=new A.aq(B.bo,"\\b\\d+\\b",null)
-B.Vr=new A.aq(B.cS,"=>",null)
-B.Vd=new A.aq(B.cz,"[{}()\\[\\],;]",null)
-B.K1=s([B.Vv,B.Vt,B.Vh,B.VE,B.VK,B.VX,B.Vc,B.V5,B.Ax,B.Vr,B.Vd],t.Z9)
+B.Vo=new A.aq(B.cS,"=>",null)
+B.Va=new A.aq(B.cz,"[{}()\\[\\],;]",null)
+B.K1=s([B.Vt,B.Vr,B.Ve,B.VD,B.VJ,B.VW,B.V9,B.V3,B.Ax,B.Vo,B.Va],t.Z9)
 B.Kt=s([4,9,14,19],t.t)
-B.MA=s([137,80,78,71,13,10,26,10],t.Z)
+B.MB=s([137,80,78,71,13,10,26,10],t.Z)
 B.IQ=new A.n_(0,"png")
 B.IY=new A.jP(B.IQ,!1,0,"png")
-B.IO=new A.lj(B.MA,B.IY,0,"png")
-B.MC=s([71,73,70,56,55,97],t.Z)
-B.IN=new A.lj(B.MC,B.hJ,1,"gif87a")
-B.LN=s([71,73,70,56,57,97],t.Z)
-B.IM=new A.lj(B.LN,B.hJ,2,"gif89a")
+B.IO=new A.lj(B.MB,B.IY,0,"png")
+B.MD=s([71,73,70,56,55,97],t.Z)
+B.IN=new A.lj(B.MD,B.hJ,1,"gif87a")
+B.LO=s([71,73,70,56,57,97],t.Z)
+B.IM=new A.lj(B.LO,B.hJ,2,"gif89a")
 B.JQ=s([255,216,255],t.Z)
 B.IR=new A.n_(2,"jpeg")
 B.J1=new A.jP(B.IR,!1,3,"jpeg")
@@ -95448,10 +95448,10 @@ B.Kv=s([B.IO,B.IN,B.IM,B.IP,B.IL,B.IK],A.ao("v<lj>"))
 B.mP=new A.GR(0,"named")
 B.Bx=new A.GR(1,"anonymous")
 B.KF=s([B.mP,B.Bx],A.ao("v<GR>"))
-B.LA=s([0.41233895,0.35762064,0.18051042],t.n)
+B.LB=s([0.41233895,0.35762064,0.18051042],t.n)
 B.L7=s([0.2126,0.7152,0.0722],t.n)
 B.MM=s([0.01932141,0.11916382,0.95034478],t.n)
-B.dc=s([B.LA,B.L7,B.MM],t.zg)
+B.dc=s([B.LB,B.L7,B.MM],t.zg)
 B.pd=s([0,4,12,1,5,13,3,7,15],t.t)
 B.KK=s([65533],t.t)
 B.GF=new A.fw("Read the docs","morgana",null)
@@ -95479,42 +95479,42 @@ B.iN=new A.lY(5,"end")
 B.L_=s([B.cR,B.dv,B.iM,B.fA,B.aX,B.iN],A.ao("v<lY>"))
 B.Li=s([2,1.13276676],t.n)
 B.K2=s([2.18349805,1.20311921],t.n)
-B.Mn=s([2.33888662,1.28698796],t.n)
-B.Mp=s([2.48660575,1.36351941],t.n)
+B.Mo=s([2.33888662,1.28698796],t.n)
+B.Mq=s([2.48660575,1.36351941],t.n)
 B.L3=s([2.62226596,1.44717976],t.n)
 B.Lb=s([2.7514899,1.53385819],t.n)
-B.LK=s([3.36298265,1.98288283],t.n)
-B.Ln=s([4.08649929,2.23811846],t.n)
-B.LD=s([4.85481134,2.47563463],t.n)
+B.LL=s([3.36298265,1.98288283],t.n)
+B.Lo=s([4.08649929,2.23811846],t.n)
+B.LE=s([4.85481134,2.47563463],t.n)
 B.L6=s([5.62945551,2.72948597],t.n)
 B.Lj=s([6.43023796,2.98020421],t.n)
-B.pe=s([B.Li,B.K2,B.Mn,B.Mp,B.L3,B.Lb,B.LK,B.Ln,B.LD,B.L6,B.Lj],t.zg)
+B.pe=s([B.Li,B.K2,B.Mo,B.Mq,B.L3,B.Lb,B.LL,B.Lo,B.LE,B.L6,B.Lj],t.zg)
 B.L2=s([B.jr,B.js],A.ao("v<xZ>"))
 B.L5=s([18,15,10,12,15,18,15,12,12],t.n)
 B.L8=s(["Carla","Go","Rust","Zig"],t.s)
-B.Vn=new A.aq(B.cy,"(?<=^|\\s)#[^\\n]*",null)
+B.Vk=new A.aq(B.cy,"(?<=^|\\s)#[^\\n]*",null)
 B.AD=new A.aq(B.aH,'"(?:\\\\.|[^"\\\\\\n])*"',null)
 B.AA=new A.aq(B.aH,"'(?:\\\\.|[^'\\\\\\n])*'",null)
-B.Vf=new A.aq(B.bp,"\\b(?:if|then|else|fi|for|do|done|while|case|esac|export|cd|echo|sudo|source)\\b",null)
-B.V1=new A.aq(B.bE,"(?:^[ \\t]*|(?<=&& )|(?<=\\| )|(?<=\\|\\| )|(?<=; ))[A-Za-z./][\\w./-]*",null)
-B.Vx=new A.aq(B.ba,"\\$\\{?\\w+\\}?",null)
-B.Vy=new A.aq(B.bT,"(?<=\\s)--?[A-Za-z][\\w-]*",null)
+B.Vc=new A.aq(B.bp,"\\b(?:if|then|else|fi|for|do|done|while|case|esac|export|cd|echo|sudo|source)\\b",null)
+B.V0=new A.aq(B.bE,"(?:^[ \\t]*|(?<=&& )|(?<=\\| )|(?<=\\|\\| )|(?<=; ))[A-Za-z./][\\w./-]*",null)
+B.Vw=new A.aq(B.ba,"\\$\\{?\\w+\\}?",null)
+B.Vx=new A.aq(B.bT,"(?<=\\s)--?[A-Za-z][\\w-]*",null)
 B.US=new A.aq(B.cS,"[|&;<>=]+|\\\\$",null)
-B.Vz=new A.aq(B.cz,"[{}()\\[\\]]",null)
-B.L9=s([B.Vn,B.AD,B.AA,B.Vf,B.V1,B.Vx,B.Vy,B.Ax,B.US,B.Vz],t.Z9)
+B.Vy=new A.aq(B.cz,"[{}()\\[\\]]",null)
+B.L9=s([B.Vk,B.AD,B.AA,B.Vc,B.V0,B.Vw,B.Vx,B.Ax,B.US,B.Vy],t.Z9)
 B.Ld=s([1116352408,1899447441,3049323471,3921009573,961987163,1508970993,2453635748,2870763221,3624381080,310598401,607225278,1426881987,1925078388,2162078206,2614888103,3248222580,3835390401,4022224774,264347078,604807628,770255983,1249150122,1555081692,1996064986,2554220882,2821834349,2952996808,3210313671,3336571891,3584528711,113926993,338241895,666307205,773529912,1294757372,1396182291,1695183700,1986661051,2177026350,2456956037,2730485921,2820302411,3259730800,3345764771,3516065817,3600352804,4094571909,275423344,430227734,506948616,659060556,883997877,958139571,1322822218,1537002063,1747873779,1955562222,2024104815,2227730452,2361852424,2428436474,2756734187,3204031479,3329325298],t.t)
 B.VM=new A.aq(B.cy,"--\\[\\[[\\s\\S]*?\\]\\]|--[^\\n]*",null)
 B.UO=new A.aq(B.aH,'"(?:\\\\.|[^"\\\\\\n])*"',"\\\\.")
-B.V2=new A.aq(B.aH,"'(?:\\\\.|[^'\\\\\\n])*'","\\\\.")
+B.V1=new A.aq(B.aH,"'(?:\\\\.|[^'\\\\\\n])*'","\\\\.")
 B.UP=new A.aq(B.bp,"\\b(?:local|function|end|do|then)\\b",null)
-B.Vl=new A.aq(B.bU,"\\b(?:if|else|elseif|for|while|repeat|until|in|return|break|and|or|not)\\b",null)
-B.VR=new A.aq(B.bw,"\\bprint(?=\\()",null)
+B.Vi=new A.aq(B.bU,"\\b(?:if|else|elseif|for|while|repeat|until|in|return|break|and|or|not)\\b",null)
+B.VQ=new A.aq(B.bw,"\\bprint(?=\\()",null)
 B.Az=new A.aq(B.bo,"\\b(?:0x[0-9A-Fa-f]+|\\d+(?:\\.\\d+)?)\\b",null)
-B.VT=new A.aq(B.bT,"(?<=\\w\\.)[A-Za-z_]\\w*|\\b[A-Za-z_]\\w*(?= = [^\\n]*[,}])",null)
-B.Vb=new A.aq(B.bE,"\\b[A-Za-z_]\\w*(?=\\s*\\()",null)
-B.VB=new A.aq(B.cS,"==|~=|<=|>=|\\.\\.\\.?|//|[-+*/%^#<>=]",null)
+B.VS=new A.aq(B.bT,"(?<=\\w\\.)[A-Za-z_]\\w*|\\b[A-Za-z_]\\w*(?= = [^\\n]*[,}])",null)
+B.V8=new A.aq(B.bE,"\\b[A-Za-z_]\\w*(?=\\s*\\()",null)
+B.VA=new A.aq(B.cS,"==|~=|<=|>=|\\.\\.\\.?|//|[-+*/%^#<>=]",null)
 B.AB=new A.aq(B.cz,"[{}()\\[\\];,.:]",null)
-B.Le=s([B.VM,B.UO,B.V2,B.UP,B.Vl,B.Ay,B.VR,B.Az,B.VT,B.Vb,B.VB,B.AB],t.Z9)
+B.Le=s([B.VM,B.UO,B.V1,B.UP,B.Vi,B.Ay,B.VQ,B.Az,B.VS,B.V8,B.VA,B.AB],t.Z9)
 B.RG=new A.Z("14 KiB","a static hello world")
 B.Rl=new A.Z("2048 bits","in an ordinary integer")
 B.RE=new A.Z("0","libraries to link")
@@ -95532,8 +95532,8 @@ B.bW=new A.eP(8,"helperError")
 B.bX=new A.eP(9,"counter")
 B.cV=new A.eP(10,"container")
 B.Ll=s([B.aI,B.b_,B.ag,B.bc,B.bd,B.be,B.ac,B.aO,B.bW,B.bX,B.cV],A.ao("v<eP>"))
-B.Vw=new A.aq(B.cz,"(?!)",null)
-B.Lm=s([B.Vw],t.Z9)
+B.Vu=new A.aq(B.cz,"(?!)",null)
+B.Lm=s([B.Vu],t.Z9)
 B.MS=new A.ln("en",null,"US")
 B.pf=s([B.MS],t.ss)
 B.pg=s([0,41,61,101,131,181,251,301,360],t.n)
@@ -95544,42 +95544,61 @@ B.a1I=new A.me(6,0.11)
 B.a1G=new A.me(8,0.12)
 B.a1F=new A.me(12,0.14)
 B.ph=s([B.a1E,B.a1J,B.a1H,B.a1I,B.a1G,B.a1F],A.ao("v<me>"))
+B.Vm=new A.aq(B.cS,"(?<=[\\w)\\]*])--(?=[ \\t]*[;){])",null)
+B.VB=new A.aq(B.cy,"--[^\\n]*",null)
+B.Vq=new A.aq(B.aH,'"(?:\\\\.|[^"\\\\\\n])*"',"\\\\.|%%|%(?::\\d+)?")
+B.Vj=new A.aq(B.iU,"`[^`]*`",'[\\w-]+(?=:")')
+B.VI=new A.aq(B.ba,"\\bconstexpr\\b|\\bruna:",null)
+B.VZ=new A.aq(B.bU,"(?<=\\bruna:[^\\n)]*)\\b(?:and|or|not)\\b",null)
+B.VK=new A.aq(B.bT,"(?<=\\bruna:[^\\n)]*)\\b(?:os|arch|larch|chip|libc|wide|floats|pretty)\\b",null)
+B.VY=new A.aq(B.bw,"(?<=\\breg(?:_ok)?\\[)(?:reg|sreg|vreg|mem|io)\\b",null)
+B.Vv=new A.aq(B.dy,"(?<=\\breg(?:_ok)?\\[[^\\]\\n]*)\\b(?:ro|wo|rw)\\b",null)
+B.Vp=new A.aq(B.ba,"\\breg(?:_ok)?(?=\\[)|\\bsyscall!|\\bset_symbol!",null)
+B.VE=new A.aq(B.cA,"(?:\\.\\.)?@_?[A-Za-z]\\w*|(?<!\\w)[$#][A-Za-z_]\\w*",null)
+B.VX=new A.aq(B.bU,"\\b(?:if|else|switch|case|default|while|for|repeat|break|continue|return|defer|where)\\b",null)
+B.VL=new A.aq(B.bp,"\\b(?:fn|let|var|const|mut|using|ns_using|as|concept|extend|namespace|unfold|extern|export|our|self|varargs|dyn|sizeof)\\b",null)
+B.VR=new A.aq(B.dy,"\\b(?:true|false|nullptr|nil)\\b",null)
+B.VG=new A.aq(B.bw,"\\b(?:u?int(?:8|16|32|64|128|256|512|1024|2048)?|float(?:16|32|64|128|256|512|1024)?|half|double|[iu]?byte|[iu]?short|[iu]?word|[iu]?long|char|bool|void|c_strz|string|heap_string|out_buff|error|generic_ptr|fn_ref)\\b|\\b[A-Z][a-z]\\w*\\b|\\b[A-Z]\\b",null)
+B.Vf=new A.aq(B.bo,"\\b(?:0x[0-9A-Fa-f_]+|0b[01_]+|0o[0-7_]+|\\d[\\d_]*(?:\\.\\d+)?(?:[eE][+-]?\\d+)?)\\b",null)
+B.V6=new A.aq(B.bE,"\\b[A-Za-z_]\\w*(?=\\s*(?:<[^>\\n]*>)?\\()|(?<=::)[a-z_]\\w*",null)
+B.UV=new A.aq(B.cS,":=|->|\\.\\*|::|\\.\\.=?|=>|[-+*/%&|^~<>=!?]+",null)
+B.Ln=s([B.Vm,B.VB,B.Vq,B.Vj,B.VI,B.VZ,B.VK,B.VY,B.Vv,B.Vp,B.VE,B.VX,B.VL,B.VR,B.VG,B.Vf,B.V6,B.UV,B.AB],t.Z9)
 B.pi=s([0,21,51,121,151,191,271,321,360],t.n)
 B.R1=new A.Z("Less code around your config",'A default is `else(env("PORT"), 8080)`. That is one line in the file, and not a ladder of ifs in each program that reads it.')
 B.RD=new A.Z("Write a value once","`ref(host)` uses it again. The address, the health check and the log line never disagree about the port.")
 B.Ri=new A.Z("It is not a programming language","No loops and no user functions. A file always ends, and anyone on the team can change it without fear.")
 B.RK=new A.Z("Indentation means nothing","Sections start with @ and maps have braces. Two spaces too many never took a server down.")
-B.Lu=s([B.R1,B.RD,B.Ri,B.RK],t.Wy)
+B.Lv=s([B.R1,B.RD,B.Ri,B.RK],t.Wy)
 B.GG=new A.fw("Read the docs","sake",null)
-B.Lv=s([B.GG],t.FU)
-B.Lw=s([-1,0,0,1,0,0,-1,0,1,0,0,0,-1,1,0,1,1,1,1,0],t.n)
+B.Lw=s([B.GG],t.FU)
+B.Lx=s([-1,0,0,1,0,0,-1,0,1,0,0,0,-1,1,0,1,1,1,1,0],t.n)
 B.BT=new A.JR(2,"outer")
 B.nK=new A.t(0.09803921568627451,0,0,0,B.e)
 B.h=new A.i(0,0)
 B.CB=new A.bq(0.2,B.BT,B.nK,B.h,11)
-B.Lz=s([B.CB],t.E)
+B.LA=s([B.CB],t.E)
 B.UL=new A.Dd(0,"left")
 B.UM=new A.Dd(1,"right")
-B.LB=s([B.UL,B.UM],A.ao("v<Dd>"))
+B.LC=s([B.UL,B.UM],A.ao("v<Dd>"))
 B.GB=new A.fw("Read the docs","eva",null)
 B.GK=new A.fw("The functions","eva","choosing")
 B.Gz=new A.fw("Read it from C","eva","c")
-B.LC=s([B.GB,B.GK,B.Gz],t.FU)
+B.LD=s([B.GB,B.GK,B.Gz],t.FU)
 B.aa=new A.Dv(0,"upstream")
-B.LE=s([B.aa,B.k],A.ao("v<Dv>"))
+B.LF=s([B.aa,B.k],A.ao("v<Dv>"))
 B.ab=new A.DA(0,"rtl")
 B.T=new A.DA(1,"ltr")
 B.l8=s([B.ab,B.T],A.ao("v<DA>"))
 B.VO=new A.aq(B.bT,'"(?:\\\\.|[^"\\\\\\n])*"(?=\\s*:)',null)
 B.UW=new A.aq(B.dy,"\\b(?:true|false|null)\\b",null)
-B.V0=new A.aq(B.cz,"[{}\\[\\],:]",null)
-B.LL=s([B.VO,B.AD,B.UW,B.AC,B.V0],t.Z9)
+B.V_=new A.aq(B.cz,"[{}\\[\\],:]",null)
+B.LM=s([B.VO,B.AD,B.UW,B.AC,B.V_],t.Z9)
 B.Ei=new A.p2(0,"auto")
 B.Ej=new A.p2(1,"full")
 B.Ek=new A.p2(2,"chromium")
-B.LM=s([B.Ei,B.Ej,B.Ek,B.cJ],A.ao("v<p2>"))
+B.LN=s([B.Ei,B.Ej,B.Ek,B.cJ],A.ao("v<p2>"))
 B.bv=new A.fo(1,"fuchsia")
-B.LO=s([B.ae,B.bv,B.J,B.bm,B.aB,B.b8],A.ao("v<fo>"))
+B.LP=s([B.ae,B.bv,B.J,B.bm,B.aB,B.b8],A.ao("v<fo>"))
 B.Be=new A.wh(0,"topLeft")
 B.Bh=new A.wh(3,"bottomRight")
 B.a1y=new A.md(B.Be,B.Bh)
@@ -95588,7 +95607,7 @@ B.Bf=new A.wh(1,"topRight")
 B.Bg=new A.wh(2,"bottomLeft")
 B.a1z=new A.md(B.Bf,B.Bg)
 B.a1A=new A.md(B.Bg,B.Bf)
-B.LP=s([B.a1y,B.a1B,B.a1z,B.a1A],A.ao("v<md>"))
+B.LQ=s([B.a1y,B.a1B,B.a1z,B.a1A],A.ao("v<md>"))
 B.a2P=new A.jt("x86_64","x86_64","Linux, Windows","Morgana's own optimizer and register allocator. The benchmarks above are this target.","carla build -t x86_64-linux")
 B.a2Q=new A.jt("apple","Apple Silicon","macOS","A Mach-O binary, also when the build machine is Linux. Needs clang and ld64.lld, or Xcode.","carla build -t aarch64-darwin")
 B.a2M=new A.jt("aarch64","AArch64","Linux, Android, Windows","From a server to the phone in your pocket. On Android you can compile inside Termux.","carla build -t aarch64-android")
@@ -95601,95 +95620,76 @@ B.pj=s([B.a2P,B.a2Q,B.a2M,B.a2N,B.a2R,B.a2L,B.a2O,B.a2K],A.ao("v<jt>"))
 B.GH=new A.fw("Read the docs","runa",null)
 B.GJ=new A.fw("Embed it in C","runa","embedding")
 B.GI=new A.fw("What is missing","runa","limitations")
-B.LQ=s([B.GH,B.GJ,B.GI],t.FU)
-B.LS=s([35,30,20,25,30,35,30,25,25],t.n)
+B.LR=s([B.GH,B.GJ,B.GI],t.FU)
+B.LT=s([35,30,20,25,30,35,30,25,25],t.n)
 B.Rf=new A.Z("No plugins","A step is the command that you would type, between backticks. What you already know is all that you need.")
 B.Ro=new A.Z("It tells you what is missing","Tools are checked before the build. The message is yours, so it can say how to install them.")
-B.LT=s([B.Rf,B.Ro],t.Wy)
-B.LW=s(["click","scroll"],t.s)
+B.LU=s([B.Rf,B.Ro],t.Wy)
+B.LX=s(["click","scroll"],t.s)
 B.D8=new A.mw()
 B.io=new A.P9(1,"page")
 B.ip=new A.eK(B.bf,B.io)
-B.LX=s([B.D8,B.ip],A.ao("v<aY>"))
-B.Me=s([],t.QP)
-B.M9=s([],t.Ug)
+B.LY=s([B.D8,B.ip],A.ao("v<aY>"))
+B.Mf=s([],t.QP)
+B.Ma=s([],t.Ug)
 B.pl=s([],A.ao("v<aZV>"))
-B.M3=s([],t.D)
+B.M4=s([],t.D)
 B.a3q=s([],t.FU)
-B.M6=s([],t.lX)
-B.M1=s([],t.fJ)
-B.Mj=s([],t.ER)
+B.M7=s([],t.lX)
+B.M2=s([],t.fJ)
+B.Mk=s([],t.ER)
 B.a3r=s([],t.ss)
-B.M8=s([],t.tc)
+B.M9=s([],t.tc)
 B.hP=s([],t.jl)
 B.pk=s([],t.wi)
-B.Ma=s([],A.ao("v<eG<@>>"))
+B.Mb=s([],A.ao("v<eG<@>>"))
 B.ld=s([],t.AO)
-B.Mh=s([],t.yo)
+B.Mi=s([],t.yo)
 B.bM=s([],t.i3)
 B.l9=s([],t.K1)
 B.hQ=s([],t.ki)
-B.Md=s([],t.D1)
+B.Me=s([],t.D1)
 B.lb=s([],t.QF)
-B.Mb=s([],A.ao("v<dR>"))
+B.Mc=s([],A.ao("v<dR>"))
 B.a3s=s([],t.nk)
-B.Mi=s([],t.Lx)
-B.M2=s([],t.AS)
+B.Mj=s([],t.Lx)
+B.M3=s([],t.AS)
 B.lc=s([],t.p)
-B.M7=s([],A.ao("v<fI>"))
-B.M5=s([],t.lD)
+B.M8=s([],A.ao("v<fI>"))
+B.M6=s([],t.lD)
 B.la=s([],t.n)
-B.M_=s([],t.t)
+B.M0=s([],t.t)
 B.pm=s([],t.ee)
-B.M4=s([],t.iG)
-B.M0=s([],t.XS)
+B.M5=s([],t.iG)
+B.M1=s([],t.XS)
 B.R7=new A.Z("Nothing implicit","No silent conversion, no hidden allocation. A number that gets narrower says so with `as`, and an `if` only takes a bool.")
 B.Rd=new A.Z("Data first, methods later","A tuple is just its bytes. `extend` adds functions to it, and to int, and to any array, without changing the layout.")
 B.Rp=new A.Z("It knows its own types","Names, offsets and notes of a type are values at compile time. JSON is one call, and there is no reflection at run time to pay for.")
 B.R6=new A.Z("Errors where you made them","A concept checks a generic call at the call. You read about your type, and not about line 40 of somebody's template.")
 B.RI=new A.Z("The kernel is one keyword away","`syscall!`, `reg[...]` and `fn_ref` are part of the language. No inline assembly and no vendor header.")
 B.RJ=new A.Z("It never drags a runtime","No garbage collector and no libc by default. The binary has what you wrote and the little that it needs to start.")
-B.Mk=s([B.R7,B.Rd,B.Rp,B.R6,B.RI,B.RJ],t.Wy)
+B.Ml=s([B.R7,B.Rd,B.Rp,B.R6,B.RI,B.RJ],t.Wy)
 B.i3=new A.i(0,2)
 B.Cz=new A.bq(0.75,B.M,B.nK,B.i3,1.5)
-B.Mq=s([B.Cz],t.E)
+B.Mr=s([B.Cz],t.E)
 B.GE=new A.fw("Read the docs","carla",null)
 B.GC=new A.fw("Standard library","stdlib",null)
-B.Mx=s([B.GE,B.GC],t.FU)
+B.My=s([B.GE,B.GC],t.FU)
 B.R8=new A.Z("You learn it in an afternoon","About 50 instructions with one shape. No phi nodes, no metadata, no builder API that changes in every version.")
 B.Rn=new A.Z("One library, one function","Give it a .morg file and a target. It assembles, links and leaves a binary, called from C or from anything that calls C.")
 B.RP=new A.Z("It does the hard part","Tuple layout, stack, calling conventions and register allocation belong to it. You only say what the program does.")
 B.RQ=new A.Z("Made for hardware too","A bit of a register is one instruction. AVR and Xtensa are backends of its own, and LLVM is an optional one for the rest.")
-B.My=s([B.R8,B.Rn,B.RP,B.RQ],t.Wy)
+B.Mz=s([B.R8,B.Rn,B.RP,B.RQ],t.Wy)
 B.Rq=new A.Z("Build rules that you can read","A condition is `os == Linux and debug == 1`. It lives in a script of your project, and not in flags of the compiler.")
 B.Rk=new A.Z("What is false disappears","The block of another target is gone before the compiler looks at it. It costs nothing, not even a branch.")
 B.Rv=new A.Z("A header of 95 lines","Your C function goes in as a plain pointer. No bindings to generate and no stack to count by hand.")
 B.Rh=new A.Z("Clear ownership","Each value that crosses the border is yours to free, or belongs to Runa. The header says which.")
-B.Mz=s([B.Rq,B.Rk,B.Rv,B.Rh],t.Wy)
+B.MA=s([B.Rq,B.Rk,B.Rv,B.Rh],t.Wy)
 B.eZ=s([B.cY,B.ci,B.fL,B.fM,B.jq],t.QP)
-B.Vp=new A.aq(B.cS,"(?<=[\\w)\\]*])--(?=[ \\t]*[;){])",null)
-B.VC=new A.aq(B.cy,"--[^\\n]*",null)
-B.Vs=new A.aq(B.aH,'"(?:\\\\.|[^"\\\\\\n])*"',"\\\\.|%%|%(?::\\d+)?")
-B.Vm=new A.aq(B.iU,"`[^`]*`",'[\\w-]+(?=:")')
-B.VJ=new A.aq(B.ba,"\\bconstexpr\\b|\\bruna:",null)
-B.VZ=new A.aq(B.bU,"(?<=\\bruna:[^\\n)]*)\\b(?:and|or|not)\\b",null)
-B.VL=new A.aq(B.bT,"(?<=\\bruna:[^\\n)]*)\\b(?:os|arch|larch|wide|floats)\\b",null)
-B.VP=new A.aq(B.bw,"(?<=\\breg\\[)(?:reg|sreg|vreg|mem|io)\\b",null)
-B.V8=new A.aq(B.dy,"(?<=\\breg\\[[^\\]\\n]*)\\b(?:ro|wo|rw)\\b",null)
-B.UZ=new A.aq(B.ba,"\\breg(?=\\[)|\\bsyscall!|\\bset_symbol!",null)
-B.VF=new A.aq(B.cA,"(?:\\.\\.)?@_?[A-Za-z]\\w*|(?<!\\w)[$#][A-Za-z_]\\w*",null)
-B.VY=new A.aq(B.bU,"\\b(?:if|else|switch|case|default|while|for|repeat|break|continue|return|defer|where)\\b",null)
-B.V4=new A.aq(B.bp,"\\b(?:fn|let|var|const|mut|using|ns_using|as|concept|extend|namespace|unfold|extern|export|our|self|varargs|dyn)\\b",null)
-B.VS=new A.aq(B.dy,"\\b(?:true|false|nullptr|nil)\\b",null)
-B.VH=new A.aq(B.bw,"\\b(?:u?int(?:8|16|32|64|128|256|512|1024|2048)?|float(?:16|32|64|128|256|512|1024)?|half|double|[iu]?byte|[iu]?short|[iu]?word|[iu]?long|char|bool|void|c_strz|string|heap_string|out_buff|error|generic_ptr|fn_ref)\\b|\\b[A-Z][a-z]\\w*\\b|\\b[A-Z]\\b",null)
-B.Vi=new A.aq(B.bo,"\\b(?:0x[0-9A-Fa-f_]+|0b[01_]+|0o[0-7_]+|\\d[\\d_]*(?:\\.\\d+)?(?:[eE][+-]?\\d+)?)\\b",null)
-B.V9=new A.aq(B.bE,"\\b[A-Za-z_]\\w*(?=\\s*(?:<[^>\\n]*>)?\\()|(?<=::)[a-z_]\\w*",null)
-B.UV=new A.aq(B.cS,":=|->|\\.\\*|::|\\.\\.=?|=>|[-+*/%&|^~<>=!?]+",null)
-B.MD=s([B.Vp,B.VC,B.Vs,B.Vm,B.VJ,B.VZ,B.VL,B.VP,B.V8,B.UZ,B.VF,B.VY,B.V4,B.VS,B.VH,B.Vi,B.V9,B.UV,B.AB],t.Z9)
 B.KS=s([0.001200833568784504,0.002389694492170889,0.0002795742885861124],t.n)
-B.LY=s([0.0005891086651375999,0.0029785502573438758,0.0003270666104008398],t.n)
+B.LZ=s([0.0005891086651375999,0.0029785502573438758,0.0003270666104008398],t.n)
 B.L4=s([0.00010146692491640572,0.0005364214359186694,0.0032979401770712076],t.n)
-B.MG=s([B.KS,B.LY,B.L4],t.zg)
+B.MG=s([B.KS,B.LZ,B.L4],t.zg)
 B.MH=s([45,95,45,20,45,90,45,45,45],t.n)
 B.MI=s([120,120,20,45,20,15,20,120,120],t.n)
 B.e2=new A.hI(0,"controlModifier")
@@ -95703,9 +95703,9 @@ B.lz=new A.hI(7,"functionModifier")
 B.vt=new A.hI(8,"symbolModifier")
 B.pn=s([B.e2,B.e3,B.e4,B.e5,B.lw,B.lx,B.ly,B.lz,B.vt],A.ao("v<hI>"))
 B.le=s([!0,!1],t.HZ)
-B.Mf=s([],t.KD)
+B.Mg=s([],t.KD)
 B.KR=s(["Report the error|https://github.com/carla-repos/docs/issues"],t.s)
-B.Gy=new A.z9("overview","These docs could not be loaded","The file is missing or has an error in its format.","Reload the page to try again.",null,"",B.Mf,"",B.KR)
+B.Gy=new A.z9("overview","These docs could not be loaded","The file is missing or has an error in its format.","Reload the page to try again.",null,"",B.Mg,"",B.KR)
 B.MN=s([B.Gy],t.w0)
 B.MO=s(["pointerdown","pointermove","pointerleave","pointerup","pointercancel","touchstart","touchend","touchmove","touchcancel","mousedown","mousemove","mouseleave","mouseup","wheel"],t.s)
 B.MP=s([B.dY,B.hC,B.hD,B.p,B.S,B.aS,B.W,B.hE,B.eU],A.ao("v<f2>"))
@@ -95758,14 +95758,14 @@ B.Ol=new A.j0(B.d1,B.d1,A.ao("j0<j,j>"))
 B.Om=new A.j0(B.d1,B.d1,A.ao("j0<j,@>"))
 B.Pk={in:0,iw:1,ji:2,jw:3,mo:4,aam:5,adp:6,aue:7,ayx:8,bgm:9,bjd:10,ccq:11,cjr:12,cka:13,cmk:14,coy:15,cqu:16,drh:17,drw:18,gav:19,gfx:20,ggn:21,gti:22,guv:23,hrr:24,ibi:25,ilw:26,jeg:27,kgc:28,kgh:29,koj:30,krm:31,ktr:32,kvs:33,kwq:34,kxe:35,kzj:36,kzt:37,lii:38,lmm:39,meg:40,mst:41,mwj:42,myt:43,nad:44,ncp:45,nnx:46,nts:47,oun:48,pcr:49,pmc:50,pmu:51,ppa:52,ppr:53,pry:54,puz:55,sca:56,skk:57,tdu:58,thc:59,thx:60,tie:61,tkk:62,tlw:63,tmp:64,tne:65,tnf:66,tsf:67,uok:68,xba:69,xia:70,xkh:71,xsj:72,ybd:73,yma:74,ymt:75,yos:76,yuu:77}
 B.bP=new A.bG(B.Pk,["id","he","yi","jv","ro","aas","dz","ktz","nun","bcg","drl","rki","mom","cmr","xch","pij","quh","khk","prs","dev","vaj","gvr","nyc","duz","jal","opa","gal","oyb","tdf","kml","kwv","bmf","dtp","gdj","yam","tvd","dtp","dtp","raq","rmx","cir","mry","vaj","mry","xny","kdz","ngv","pij","vaj","adx","huw","phr","bfy","lcq","prt","pub","hle","oyb","dtp","tpo","oyb","ras","twm","weo","tyj","kak","prs","taj","ema","cax","acn","waw","suj","rki","lrr","mtm","zom","yug"],t.li)
-B.Mg=s([],t.E)
+B.Mh=s([],t.E)
 B.c_=new A.t(0.2,0,0,0,B.e)
 B.Cy=new A.bq(-1,B.M,B.c_,B.i3,1)
 B.c0=new A.t(0.1411764705882353,0,0,0,B.e)
 B.cc=new A.i(0,1)
 B.Cp=new A.bq(0,B.M,B.c0,B.cc,1)
 B.Cx=new A.bq(0,B.M,B.bL,B.cc,3)
-B.MB=s([B.Cy,B.Cp,B.Cx],t.E)
+B.MC=s([B.Cy,B.Cp,B.Cx],t.E)
 B.e7=new A.i(0,3)
 B.Cw=new A.bq(-2,B.M,B.c_,B.e7,1)
 B.CI=new A.bq(0,B.M,B.c0,B.i3,2)
@@ -95774,7 +95774,7 @@ B.L0=s([B.Cw,B.CI,B.Cr],t.E)
 B.Cq=new A.bq(-2,B.M,B.c_,B.e7,3)
 B.Ct=new A.bq(0,B.M,B.c0,B.e7,4)
 B.CR=new A.bq(0,B.M,B.bL,B.cc,8)
-B.Mr=s([B.Cq,B.Ct,B.CR],t.E)
+B.Ms=s([B.Cq,B.Ct,B.CR],t.E)
 B.Cv=new A.bq(-1,B.M,B.c_,B.i3,4)
 B.vx=new A.i(0,4)
 B.CE=new A.bq(0,B.M,B.c0,B.vx,5)
@@ -95812,8 +95812,8 @@ B.Cu=new A.bq(-7,B.M,B.c_,B.Pv,15)
 B.Pz=new A.i(0,24)
 B.CM=new A.bq(3,B.M,B.c0,B.Pz,38)
 B.CG=new A.bq(8,B.M,B.bL,B.vz,46)
-B.Ly=s([B.Cu,B.CM,B.CG],t.E)
-B.Oo=new A.cn([0,B.Mg,1,B.MB,2,B.L0,3,B.Mr,4,B.JW,6,B.La,8,B.Ks,9,B.KI,12,B.Lh,16,B.Lg,24,B.Ly],A.ao("cn<m,R<bq>>"))
+B.Lz=s([B.Cu,B.CM,B.CG],t.E)
+B.Oo=new A.cn([0,B.Mh,1,B.MC,2,B.L0,3,B.Ms,4,B.JW,6,B.La,8,B.Ks,9,B.KI,12,B.Lh,16,B.Lg,24,B.Lz],A.ao("cn<m,R<bq>>"))
 B.c9=new A.f(4294968065)
 B.m_=new A.a9(B.c9,!1,!1,!0,!1,B.n)
 B.bN=new A.f(4294968066)
@@ -96394,57 +96394,57 @@ B.Kz=s([54,null,null,8589935158],t.Z)
 B.KA=s([55,null,null,8589935159],t.Z)
 B.KB=s([56,null,null,8589935160],t.Z)
 B.KD=s([57,null,null,8589935161],t.Z)
-B.LF=s([8589934852,8589934852,8589934853,null],t.Z)
+B.LG=s([8589934852,8589934852,8589934853,null],t.Z)
 B.K7=s([4294967555,null,4294967555,null],t.Z)
 B.K8=s([4294968065,null,null,8589935154],t.Z)
 B.K9=s([4294968066,null,null,8589935156],t.Z)
 B.Ka=s([4294968067,null,null,8589935158],t.Z)
 B.Kb=s([4294968068,null,null,8589935160],t.Z)
 B.Kg=s([4294968321,null,null,8589935157],t.Z)
-B.LG=s([8589934848,8589934848,8589934849,null],t.Z)
+B.LH=s([8589934848,8589934848,8589934849,null],t.Z)
 B.K6=s([4294967423,null,null,8589935150],t.Z)
 B.Kc=s([4294968069,null,null,8589935153],t.Z)
 B.K5=s([4294967309,null,null,8589935117],t.Z)
 B.Kd=s([4294968070,null,null,8589935159],t.Z)
 B.Kh=s([4294968327,null,null,8589935152],t.Z)
-B.LH=s([8589934854,8589934854,8589934855,null],t.Z)
+B.LI=s([8589934854,8589934854,8589934855,null],t.Z)
 B.Ke=s([4294968071,null,null,8589935155],t.Z)
 B.Kf=s([4294968072,null,null,8589935161],t.Z)
-B.LI=s([8589934850,8589934850,8589934851,null],t.Z)
-B.vp=new A.cn(["*",B.Ki,"+",B.Kk,"-",B.Kl,".",B.Kn,"/",B.Kp,"0",B.Kq,"1",B.Kr,"2",B.Ku,"3",B.Kw,"4",B.Kx,"5",B.Ky,"6",B.Kz,"7",B.KA,"8",B.KB,"9",B.KD,"Alt",B.LF,"AltGraph",B.K7,"ArrowDown",B.K8,"ArrowLeft",B.K9,"ArrowRight",B.Ka,"ArrowUp",B.Kb,"Clear",B.Kg,"Control",B.LG,"Delete",B.K6,"End",B.Kc,"Enter",B.K5,"Home",B.Kd,"Insert",B.Kh,"Meta",B.LH,"PageDown",B.Ke,"PageUp",B.Kf,"Shift",B.LI],A.ao("cn<j,R<m?>>"))
+B.LJ=s([8589934850,8589934850,8589934851,null],t.Z)
+B.vp=new A.cn(["*",B.Ki,"+",B.Kk,"-",B.Kl,".",B.Kn,"/",B.Kp,"0",B.Kq,"1",B.Kr,"2",B.Ku,"3",B.Kw,"4",B.Kx,"5",B.Ky,"6",B.Kz,"7",B.KA,"8",B.KB,"9",B.KD,"Alt",B.LG,"AltGraph",B.K7,"ArrowDown",B.K8,"ArrowLeft",B.K9,"ArrowRight",B.Ka,"ArrowUp",B.Kb,"Clear",B.Kg,"Control",B.LH,"Delete",B.K6,"End",B.Kc,"Enter",B.K5,"Home",B.Kd,"Insert",B.Kh,"Meta",B.LI,"PageDown",B.Ke,"PageUp",B.Kf,"Shift",B.LJ],A.ao("cn<j,R<m?>>"))
 B.KC=s([B.pv,null,null,B.vb],t.L)
-B.Ml=s([B.uY,null,null,B.vc],t.L)
+B.Mm=s([B.uY,null,null,B.vc],t.L)
 B.Lf=s([B.uZ,null,null,B.vd],t.L)
-B.LJ=s([B.v_,null,null,B.dg],t.L)
+B.LK=s([B.v_,null,null,B.dg],t.L)
 B.JB=s([B.v0,null,null,B.ve],t.L)
 B.ME=s([B.v1,null,null,B.lp],t.L)
-B.Mw=s([B.v2,null,null,B.f8],t.L)
+B.Mx=s([B.v2,null,null,B.f8],t.L)
 B.KP=s([B.v3,null,null,B.dh],t.L)
 B.ML=s([B.v4,null,null,B.f9],t.L)
-B.Mv=s([B.v5,null,null,B.di],t.L)
+B.Mw=s([B.v5,null,null,B.di],t.L)
 B.KH=s([B.v6,null,null,B.lq],t.L)
 B.JR=s([B.v7,null,null,B.dj],t.L)
 B.L1=s([B.v8,null,null,B.fa],t.L)
-B.Mm=s([B.v9,null,null,B.dk],t.L)
-B.Mo=s([B.va,null,null,B.fb],t.L)
+B.Mn=s([B.v9,null,null,B.dk],t.L)
+B.Mp=s([B.va,null,null,B.fb],t.L)
 B.KT=s([B.f6,B.f6,B.hX,null],t.L)
 B.MF=s([B.hT,null,B.hT,null],t.L)
-B.Lo=s([B.c9,null,null,B.dh],t.L)
-B.Lp=s([B.bN,null,null,B.di],t.L)
-B.Lq=s([B.bO,null,null,B.dj],t.L)
+B.Lp=s([B.c9,null,null,B.dh],t.L)
+B.Lq=s([B.bN,null,null,B.di],t.L)
+B.Lr=s([B.bO,null,null,B.dj],t.L)
 B.MK=s([B.ca,null,null,B.dk],t.L)
-B.Ms=s([B.lj,null,null,B.lq],t.L)
+B.Mt=s([B.lj,null,null,B.lq],t.L)
 B.KU=s([B.f5,B.f5,B.hW,null],t.L)
-B.LU=s([B.aU,null,null,B.dg],t.L)
-B.Lr=s([B.dd,null,null,B.f8],t.L)
+B.LV=s([B.aU,null,null,B.dg],t.L)
+B.Ls=s([B.dd,null,null,B.f8],t.L)
 B.KG=s([B.hS,null,null,B.lo],t.L)
-B.Ls=s([B.de,null,null,B.fa],t.L)
-B.Mt=s([B.f4,null,null,B.lp],t.L)
+B.Lt=s([B.de,null,null,B.fa],t.L)
+B.Mu=s([B.f4,null,null,B.lp],t.L)
 B.KV=s([B.f7,B.f7,B.hY,null],t.L)
-B.Lt=s([B.f2,null,null,B.f9],t.L)
-B.LZ=s([B.f3,null,null,B.fb],t.L)
+B.Lu=s([B.f2,null,null,B.f9],t.L)
+B.M_=s([B.f3,null,null,B.fb],t.L)
 B.KW=s([B.cK,B.cK,B.df,null],t.L)
-B.OJ=new A.cn(["*",B.KC,"+",B.Ml,"-",B.Lf,".",B.LJ,"/",B.JB,"0",B.ME,"1",B.Mw,"2",B.KP,"3",B.ML,"4",B.Mv,"5",B.KH,"6",B.JR,"7",B.L1,"8",B.Mm,"9",B.Mo,"Alt",B.KT,"AltGraph",B.MF,"ArrowDown",B.Lo,"ArrowLeft",B.Lp,"ArrowRight",B.Lq,"ArrowUp",B.MK,"Clear",B.Ms,"Control",B.KU,"Delete",B.LU,"End",B.Lr,"Enter",B.KG,"Home",B.Ls,"Insert",B.Mt,"Meta",B.KV,"PageDown",B.Lt,"PageUp",B.LZ,"Shift",B.KW],A.ao("cn<j,R<f?>>"))
+B.OJ=new A.cn(["*",B.KC,"+",B.Mm,"-",B.Lf,".",B.LK,"/",B.JB,"0",B.ME,"1",B.Mx,"2",B.KP,"3",B.ML,"4",B.Mw,"5",B.KH,"6",B.JR,"7",B.L1,"8",B.Mn,"9",B.Mp,"Alt",B.KT,"AltGraph",B.MF,"ArrowDown",B.Lp,"ArrowLeft",B.Lq,"ArrowRight",B.Lr,"ArrowUp",B.MK,"Clear",B.Mt,"Control",B.KU,"Delete",B.LV,"End",B.Ls,"Enter",B.KG,"Home",B.Lt,"Insert",B.Mu,"Meta",B.KV,"PageDown",B.Lu,"PageUp",B.M_,"Shift",B.KW],A.ao("cn<j,R<f?>>"))
 B.FX=new A.t(1,1,0.3215686274509804,0.3215686274509804,B.e)
 B.EW=new A.t(1,1,0.5411764705882353,0.5019607843137255,B.e)
 B.EY=new A.t(1,1,0.803921568627451,0.8235294117647058,B.e)
@@ -97039,9 +97039,9 @@ B.T5=new A.eD([B.zK,B.SN],A.ao("eD<hd>"))
 B.zR=new A.eD([B.aq,B.aW,B.ce,B.b6,B.bt],t.Lu)
 B.FC=new A.t(0.23529411764705882,0,0,0,B.e)
 B.CS=new A.bq(0.5,B.M,B.FC,B.vx,10)
-B.LV=s([B.CS],t.E)
+B.LW=s([B.CS],t.E)
 B.Sd=new A.ka(B.n3,B.l)
-B.T6=new A.jc(null,null,null,B.LV,B.Sd)
+B.T6=new A.jc(null,null,null,B.LW,B.Sd)
 B.T7=new A.a9(B.f4,!1,!0,!1,!1,B.n)
 B.zS=new A.a9(B.lh,!1,!1,!1,!0,B.n)
 B.T8=new A.a9(B.pq,!0,!1,!1,!1,B.n)
@@ -97202,12 +97202,12 @@ B.Av=new A.kh("_clientToken")
 B.Aw=new A.kh("goRouterRedirectContext")
 B.UU=new A.aq(B.dy,"\\b(?:true|false|NULL|nullptr)\\b",null)
 B.UX=new A.aq(B.aH,"(?<=#include )<[^>\\n]+>",null)
-B.V3=new A.aq(B.cz,"[{}()\\[\\];,.]",null)
-B.V7=new A.aq(B.cy,"//[^\\n]*|/\\*[\\s\\S]*?\\*/",null)
-B.Va=new A.aq(B.cA,"^[ \\t]*#[ \\t]*\\w+",null)
-B.Vj=new A.aq(B.bE,"\\b[A-Za-z_]\\w*(?=\\s*(?:<[^>\\n]*>)?\\()",null)
-B.VD=new A.aq(B.cS,"[-+*/%&|^~<>=!?:]+",null)
-B.VG=new A.aq(B.aH,'"(?:\\\\.|[^"\\\\\\n])*"',"\\\\.|%(?:z?[usdg]|ld)")
+B.V2=new A.aq(B.cz,"[{}()\\[\\];,.]",null)
+B.V5=new A.aq(B.cy,"//[^\\n]*|/\\*[\\s\\S]*?\\*/",null)
+B.V7=new A.aq(B.cA,"^[ \\t]*#[ \\t]*\\w+",null)
+B.Vg=new A.aq(B.bE,"\\b[A-Za-z_]\\w*(?=\\s*(?:<[^>\\n]*>)?\\()",null)
+B.VC=new A.aq(B.cS,"[-+*/%&|^~<>=!?:]+",null)
+B.VF=new A.aq(B.aH,'"(?:\\\\.|[^"\\\\\\n])*"',"\\\\.|%(?:z?[usdg]|ld)")
 B.cQ=new A.nW("basic")
 B.iL=new A.nW("click")
 B.mf=new A.nW("text")
@@ -98037,7 +98037,7 @@ s($,"b2Q","aMa",()=>{var q="PlaceholderAlignment"
 return A.b([A.G(A.G(A.ai(),q),"Baseline"),A.G(A.G(A.ai(),q),"AboveBaseline"),A.G(A.G(A.ai(),q),"BelowBaseline"),A.G(A.G(A.ai(),q),"Top"),A.G(A.G(A.ai(),q),"Bottom"),A.G(A.G(A.ai(),q),"Middle")],t.O)})
 r($,"aW7","aLA",()=>A.aVz())
 r($,"b2D","aM2",()=>A.dm().gWX()+"roboto/v32/KFOmCnqEu92Fr1Me4GZLCzYlKw.woff2")
-s($,"b23","aLD",()=>A.aQx(B.Lw))
+s($,"b23","aLD",()=>A.aQx(B.Lx))
 s($,"b22","axN",()=>A.a8B(A.aNz($.aLD())))
 s($,"b_h","de",()=>{var q,p=A.G(A.G(A.oI(),"window"),"screen")
 p=p==null?null:A.G(p,"width")
@@ -98164,7 +98164,7 @@ return B.Ig})
 s($,"b1P","aLs",()=>new A.acE())
 s($,"b3O","aME",()=>{var q=null,p=A.b([A.a67(q,new A.axo(),"/",q),A.a67(q,new A.axp(),"/docs/:book",new A.axq()),A.a67(q,new A.axr(),"/docs/:book/:entry",new A.axs())],t.yo)
 return A.aPv(!1,q,new A.axt(),q,q,q,q,q,q,!1,q,!0,q,!1,new A.RS(new A.afn(p,A.aZc(),5,q)))})
-s($,"b3d","aC1",()=>A.aGR("26.4 patch 4 (alpha)"))
+s($,"b3d","aC1",()=>A.aGR("26.4 patch 5 (alpha)"))
 s($,"b1O","aLr",()=>A.bA('^\\s*(?:pub\\s+)?const\\s+CARLA_VERSION\\s*:[^=\\n]*=\\s*"(\\d+(?:\\.\\d+)+)(?:\\+patch-(\\d+))?"\\s*;',!0,!0,!1))
 s($,"b36","oJ",()=>A.b([A.IN("carla","Carla","The language: explicit by design.",B.c1,B.az),A.IN("stdlib","Carla STDLIB","The standard library, small and readable.",B.o3,B.az),A.IN("morgana","Morgana","Code generation without LLVM.",B.c1,B.az),A.IN("runa","Runa","Lua inside your program.",B.jK,null),A.IN("eva","Eva","Configuration that can think a little.",B.h2,null),A.IN("sake","Sake","One build file per project.",B.jL,null)],A.ao("v<hx>")))
 s($,"b1V","aBO",()=>A.bA("^#\\s+(.+?)\\s*$",!0,!1,!1))
@@ -98175,7 +98175,7 @@ s($,"b2u","aLX",()=>A.bA("^\\[([^\\]]+)\\]\\(([^)]+)\\)$",!0,!1,!1))
 s($,"b2x","aLZ",()=>A.bA("\\n[ \\t]*\\n",!0,!1,!1))
 s($,"b_d","axF",()=>A.aGR(0))
 s($,"b35","aC_",()=>A.bA("[a-z0-9_]+",!0,!1,!1))
-s($,"b3c","aMq",()=>A.nc(B.c1,"crl","Carla",B.Oz,B.MD))
+s($,"b3c","aMq",()=>A.nc(B.c1,"crl","Carla",B.Oz,B.Ln))
 s($,"b3D","aMz",()=>A.nc(B.az,"morg","Morgana",B.OL,B.K0))
 s($,"b3Q","aMG",()=>A.nc(B.jK,"lua","Runa",B.OB,B.Le))
 s($,"b3o","aMu",()=>A.nc(B.h2,"eva","Eva",B.OC,B.JC))
@@ -98183,7 +98183,7 @@ s($,"b3S","aMI",()=>A.nc(B.jL,"Sake","Sake",B.OK,B.K1))
 s($,"b3K","aMD",()=>A.aID("Text","txt"))
 s($,"b3G","aMC",()=>A.aID("Output","txt"))
 s($,"b3V","axU",()=>A.nc(B.EQ,"sh","Shell",B.Ov,B.L9))
-s($,"b3t","aMx",()=>A.nc(B.FI,"json","JSON",B.OE,B.LL))
+s($,"b3t","aMx",()=>A.nc(B.FI,"json","JSON",B.OE,B.LM))
 s($,"b3a","aMo",()=>A.aI7("C","c","if|else|for|while|do|switch|case|break|continue|return|struct|enum|union|typedef|static|const|extern|sizeof","size_t|u?int\\d+_t|Runa|RunaValueFFI|EvaParser|EvaValue"))
 s($,"b3g","aMr",()=>A.aI7("C++","cpp","if|else|for|while|do|switch|case|break|continue|return|struct|enum|union|typedef|static|const|extern|sizeof|auto|class|namespace|template|typename|using|new|delete|throw|try|catch","size_t|u?int\\d+_t|Runa|RunaValueFFI|EvaParser|EvaValue|std|string|eva|list|map"))
 s($,"b20","aLB",()=>A.bA("`([^`\\n]+)`|\\*\\*([^*\\n]+)\\*\\*|\\[([^\\]\\n]+)\\]\\(([^)\\s]+)\\)",!0,!1,!1))
@@ -98194,11 +98194,11 @@ s($,"b3C","aMy",()=>A.J_("# Hello, kernel\nTwo system calls, no libc. The text i
 s($,"b3P","aMF",()=>A.J_('# In a constexpr\nThe condition is Lua, with the names of your project.\n```carla file:main.crl\nc_strz platform = fn() {\n    constexpr(runa: os == Linux and arch == x86_64) { return "Linux on a PC"; }\n    constexpr(runa: os == Darwin) { return "a Mac"; }\n    "something else"\n}\n\n-- in main\nio.println(platform());\n```\n```output\nLinux on a PC\n```\n\n# A configuration script\nTables, conditions and text, in the syntax that everybody knows.\n```lua file:board.lua\nlocal board = { name = "devkit", baud = 115200, pins = 48 }\n\nprint("board: " .. board.name)\nif board.baud == 115200 and board.pins > 40 then\n    print("fast serial, plenty of pins")\nend\n```\n```output\nboard: devkit\nfast serial, plenty of pins\n```\n\n# Host it in C\nYour function is a plain C pointer. There is nothing to generate.\n```c file:host.c | libs:runa\n#include <stdio.h>\n#include "runa.h"\n\nstatic void double_it(Runa *runa) {\n    RunaValueFFI n = runa_peek_arg(runa, 0);\n    runa_push_result(runa, make_integer(as_integer(n) * 2));\n}\n\nint main(void) {\n    Runa *runa = runa_start();\n    runa_push_function(runa, "double_it", (runa_callback)double_it, 1);\n\n    RunaValueFFI r = runa_loadstring(runa, "return double_it(21)\\n");\n    printf("Lua says %zu\\n", as_integer(r));\n\n    runa_free(runa);\n    return 0;\n}\n```\n```output\nLua says 42\n```\n\n# Data from C\nA table goes in, a value comes out. Every value has one clear owner.\n```c file:data.c | libs:runa\n#include <stdio.h>\n#include "runa.h"\n\nint main(void) {\n    Runa *runa = runa_start();\n    runa_push_field(runa, "name", make_string("Carla"));\n    runa_push_field(runa, "bits", make_integer(2048));\n    runa_push_table(runa, "lang", 2);\n\n    RunaValueFFI name = runa_loadstring(runa, "return lang.name\\n");\n    printf("%s\\n", as_string(name));\n    runa_value_free(name);\n\n    runa_free(runa);\n    return 0;\n}\n```\n```output\nCarla\n```\n'))
 s($,"b3n","aMt",()=>A.J_('# A server\nThe default host and the address are decided in the file, not in your code.\n```eva file:config.eva\n@server\nhost: else(env("COFFEE_HOST"), "localhost")\nport: clamp(80800, 1, 65535)\nurl: format("http://{}:{}", ref(host), ref(port))\n```\n```output\nhost: "localhost"\nport: 65535\nurl: "http://localhost:65535"\n```\n\n# Merge the defaults\n`deepmerge` keeps what the user didn\'t change, also inside other maps.\n```eva file:config.eva\n@settings\nbase: {\n    port: 80\n    tls: { on: true version: 2 }\n}\nuser: { tls: { version: 3 } debug: true }\nfinal: deepmerge(ref(base), ref(user))\n```\n```output\nfinal: { port: 80, tls: { on: true, version: 3 }, debug: true }\n```\n\n# target.eva\nEvery Carla project has one: what to build, and for which machines.\n```eva file:target.eva\n@target\nmain: "src/main.crl"\nconstexpr: "core/constexpr.lua"\nartifacts: [\n    "x86_64-linux",\n    "aarch64-darwin",\n    "avr_atmega328p"\n]\n\n@precompiler\nname: "norn"\n```\n\n# Clean text\nPaths and text are ready before your program sees them.\n```eva file:upload.eva\n@upload\nfile: "/home/ana/Documents/photo.jpg"\nname: basename(ref(file))\ntype: upper(extname(ref(file)))\nimage: contains([ "JPG", "PNG" ], ref(type))\nlabel: format("{} is a {}", ref(name), ref(type))\n```\n```output\nname: "photo.jpg"\ntype: "JPG"\nimage: true\nlabel: "photo.jpg is a JPG"\n```\n\n# Read it from C\nThe functions are resolved already: C sees only the results.\n```eva file:config.eva | save\n@server\nhost: "localhost"\ntags: [ "web", "beta" ]\n```\n```c file:main.c | libs:eva\n#include <stddef.h>\n#include <stdio.h>\n#include "eva.h"\n\nint main(void) {\n    EvaParser *config = eva_make("config.eva");\n    if (config->status != 0) return 1;\n\n    EvaValue host = eva_get(config, "server", "host");\n    if (host.tag == eva_string) printf("host %s\\n", host.data.string);\n\n    EvaValue tags = eva_get(config, "server", "tags");\n    printf("%d tags\\n", eva_listlen(tags));\n    return 0;\n}\n```\n```output\nhost localhost\n2 tags\n```\n'))
 s($,"b3R","aMH",()=>A.J_('# A runner\nWhat is between backticks runs in the shell.\n```sake file:Sake | run:x86_64::linux::greet who=World\narchitecture x86_64\n\nx86_64::linux {\n    dependencies {}\n\n    runner greet {\n        log "Hello, {who}!"\n        `echo "from the shell: {who}"`\n    }\n}\n```\n```output\nLOG: Hello, World!\nfrom the shell: World\n```\n\n# A missing tool\nThe rule runs when a dependency isn\'t there. `{@}` is its name.\n```sake file:Sake | run:x86_64::linux::binary fails\nrule package {\n    die "{@} is not installed."\n}\n\narchitecture x86_64\n\nx86_64::linux {\n    dependencies {\n        ld => package\n        "a-tool-that-is-missing" => package\n    }\n\n    runner binary {\n        `ld {object} -o {elf}`\n    }\n}\n```\n```output\na-tool-that-is-missing is not installed.\n```\n\n# Only what changes\nBring the defaults and override one step.\n```sake file:Sake\namends "{env:HOME}/.carla/Basic"\n\noverride avr_atmega328p::arduino {\n    runner native_bin {\n        `avr-gcc -nostartfiles -mmcu=atmega328p -Os -o {elf} {file}`\n        `avr-objcopy -O ihex -R .eeprom {elf} {hex}`\n    }\n}\n```\n'))
-s($,"b1H","aLo",()=>A.O1(B.Mk,"Carla is in alpha. The docs have a page with what is missing, and it is worth reading before a serious project.",B.c1,B.az,"A multi-paradigm systems language. The layout of your data, the calls to the kernel and what happens at compile time are all in the source.",B.Mx,$.aMp(),B.Pe,"carla","The language","github.com/devlucasfs/carla",!1,"Carla","What you read is what runs"))
-s($,"b2w","aLY",()=>A.O1(B.My,null,B.c1,B.az,"A small text language that becomes a binary. Carla uses it, and your own compiler can too: write a file, call one function.",B.KO,$.aMy(),null,"morgana","Morgana","github.com/devlucasfs/morgana",!0,"Backend","Machine code without a mountain of LLVM"))
-s($,"b2E","aM3",()=>A.O1(B.Mz,"Runa runs a subset of Lua. `else`, nested loops and the standard library of Lua are not there yet, and the docs list what else is missing.",B.jK,B.F3,"It runs Lua inside a program. In Carla it answers one question for each block of code: does this target need it?",B.LQ,$.aMF(),null,"runa","Runa","github.com/devlucasfs/runa",!1,"Compile-time runtime","Lua where your program needs a brain"))
-s($,"b1R","aLu",()=>A.O1(B.Lu,null,B.h2,null,"Defaults, environment and repeated values are solved inside the file. Your program opens it and finds everything ready.",B.LC,$.aMt(),null,"eva","Eva","github.com/carla-repos/eva",!0,"Configuration","A config file that does its homework"))
-s($,"b2G","aM5",()=>A.O1(B.LT,null,B.jL,null,"The file that says how the output of the compiler becomes a program. Shell commands, with names, conditions and good error messages.",B.Lv,$.aMH(),null,"sake","Sake","github.com/devlucasfs/samar",!1,"Build language","If it runs in a terminal, it fits here"))
+s($,"b1H","aLo",()=>A.O1(B.Ml,"Carla is in alpha. The docs have a page with what is missing, and it is worth reading before a serious project.",B.c1,B.az,"A multi-paradigm systems language. The layout of your data, the calls to the kernel and what happens at compile time are all in the source.",B.My,$.aMp(),B.Pe,"carla","The language","github.com/devlucasfs/carla",!1,"Carla","What you read is what runs"))
+s($,"b2w","aLY",()=>A.O1(B.Mz,null,B.c1,B.az,"A small text language that becomes a binary. Carla uses it, and your own compiler can too: write a file, call one function.",B.KO,$.aMy(),null,"morgana","Morgana","github.com/devlucasfs/morgana",!0,"Backend","Machine code without a mountain of LLVM"))
+s($,"b2E","aM3",()=>A.O1(B.MA,"Runa runs a subset of Lua. `else`, nested loops and the standard library of Lua are not there yet, and the docs list what else is missing.",B.jK,B.F3,"It runs Lua inside a program. In Carla it answers one question for each block of code: does this target need it?",B.LR,$.aMF(),null,"runa","Runa","github.com/devlucasfs/runa",!1,"Compile-time runtime","Lua where your program needs a brain"))
+s($,"b1R","aLu",()=>A.O1(B.Lv,null,B.h2,null,"Defaults, environment and repeated values are solved inside the file. Your program opens it and finds everything ready.",B.LD,$.aMt(),null,"eva","Eva","github.com/carla-repos/eva",!0,"Configuration","A config file that does its homework"))
+s($,"b2G","aM5",()=>A.O1(B.LU,null,B.jL,null,"The file that says how the output of the compiler becomes a program. Shell commands, with names, conditions and good error messages.",B.Lw,$.aMH(),null,"sake","Sake","github.com/devlucasfs/samar",!1,"Build language","If it runs in a terminal, it fits here"))
 s($,"b26","aLG",()=>A.ai9(1,1,500))
 s($,"b1j","aL7",()=>A.aTM(new A.amk(),t.Pb))
 s($,"b3i","aC3",()=>new A.Sb())

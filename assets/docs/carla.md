@@ -88,7 +88,9 @@ io.printf("% %\n", c, limit);
 
 A constant has no address: each use of it is the value itself, so it can also be the size of an array (`.[int; limit]`).
 
-Integers can be decimal, hexadecimal (`0xFF`), octal (`0o17`) or binary (`0b101`). Comments start with `--`.
+A constant can also say its type, `const limit: uint8 = 200;`, and live inside a function. Only constants are global: a program has no variables outside its functions.
+
+`let` and `var` declare the same variable. The difference between them only shows in a [binding](carla/if), and both can be assigned again. A parameter can't: copy it to a variable to change it.
 
 ## No implicit conversions
 
@@ -107,6 +109,111 @@ io.printf("%\n", small);
 
 ## Footer
 Group expressions with `.( )`. `as` reads a whole type, so write `.(x as int) * 2`: without the group, `int *` would be read as a pointer type.
+
+# Literals and text {#literals}
+
+What you write is what you get: a number keeps all its digits until it has a type, and two texts side by side are one text, joined at compile time.
+
+```carla
+const name := "Carla";
+
+-- in main
+io.printf("% % % %\n", 255, 0xFF, 0o377, 0b1111_1111);
+io.printf("% % %\n", 1e3, .5, 1.5e-3);
+io.println("Hello, " name "!" " One text, no call.");
+io.println("tab:\there, quote: \", backslash: \\, byte: \x41");
+```
+
+```output
+255 255 255 255
+1000.0 0.5 0.0015
+Hello, Carla! One text, no call.
+tab:	here, quote: ", backslash: \, byte: A
+```
+
+| Literal | Type |
+| --- | --- |
+| `12`, `0xFF`, `0o17`, `0b1010_0101` | `int`, or the type it is used with. `_` separates the digits of the ones with a prefix |
+| A number that doesn't fit in 64 bits | The smallest wide integer that holds it |
+| `1.5`, `.5`, `1e3`, `1.5e-3` | `float64`, or the type it is used with |
+| `true`, `false` | `bool` |
+| `"text"` | `c_strz` |
+| `nil`, `nullptr` | The address 0, a `generic_ptr` that compares with any pointer |
+
+The escapes are `\n`, `\r`, `\t`, `\0`, `\\`, `\"` and `\xNN`. There is no literal for a character: `"a"[0]` is one.
+
+## Comments
+
+`--` starts a comment that goes to the end of the line. Glued to a name and followed by `;`, it is the decrement:
+
+```carla
+-- in main
+let x := 5;  -- a comment
+x--;         -- a decrement, and a comment
+io.printf("%\n", x);
+```
+
+```output
+4
+```
+
+# Operators
+
+They are the ones of C, minus the surprises: a comparison is a `bool`, the bitwise operators bind tighter than it, and a chain such as `a < b < c` is an error instead of a bug.
+
+```carla
+-- in main
+let a := 17;
+let b := 5;
+io.printf("% % % % %\n", a + b, a - b, a * b, a / b, a % b);
+io.printf("% % % % %\n", a & b, a | b, a ^ b, a << 2, a >> 2);
+io.printf("% % %\n", a > b && b > 0, a < b || b == 5, !true);
+io.printf("%\n", .(a + b) * 2);
+```
+
+```output
+22 12 85 3 2
+1 21 20 68 4
+1 1 0
+44
+```
+
+From the ones that bind less to the ones that bind more:
+
+| Operators | Use |
+| --- | --- |
+| `\|\|` | Or; the right side only runs when it is needed |
+| `&&` | And; the same |
+| `==` `!=` `<` `<=` `>` `>=` | Comparisons, which give a `bool` and can't be chained |
+| `\|` | Bitwise or |
+| `^` | Bitwise xor. `x ^ -1` inverts all the bits: there is no `~` |
+| `&` | Bitwise and |
+| `<<` `>>` | Shifts; `>>` keeps the sign of a signed number |
+| `+` `-` | Sum and subtraction |
+| `*` `/` `%` | Product, division and remainder. Between integers the division truncates |
+| `as` | Conversion to a type |
+| `-x` `!x` `&x` `&&x` | Negative, not, address, address of a temporary |
+| `x.*` `x->0` `x[i]` `x.f()` `x::f()` | Access |
+
+## Assignment
+
+`=`, `+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `|=`, `^=`, `<<=`, `>>=`, `++` and `--` are statements and not values, so an `=` never hides inside a condition.
+
+```carla
+-- in main
+let flags := 0b0001;
+flags |= 0b0100;
+flags <<= 1;
+flags++;
+io.printf("%\n", flags);
+```
+
+```output
+11
+```
+
+## Footer
+`.( )` groups. Plain parentheses are only for calls and parameters, so a group is never confused with one.
 
 # Types
 
@@ -127,8 +234,6 @@ The width of a number is part of its name, from 8 to 2048 bits, so the same code
 | `c_strz` | NUL-terminated text, the type of `"..."` |
 | `string`, `heap_string` | Length and pointer, from `basic` |
 
-`using Name = Type;` gives a type a name.
-
 ```carla
 -- in main
 let third := 1.0 / 3.0;
@@ -141,6 +246,49 @@ io.printf("% % %\n", third, small, .(third * 10.0) as int);
 ```
 
 Floats print with the fewest digits that give the same number back.
+
+# Type names {#using}
+
+`using` gives a name to a type, and the name is a type of its own: an `Id` isn't passed by accident where a `Price` goes.
+
+```carla
+using Id = int;
+using Point = |int, int|;
+
+Id next_id = fn(Id last) { .(last as int + 1) as Id }
+
+-- in main
+let id := next_id(41 as Id);
+let p := .(Point { 3, 4 });
+io.printf("% %, % bytes\n", @typename(id), id as int, @sizeof(Point));
+io.printf("%\n", sizeof(int32));
+```
+
+```output
+Id 42, 16 bytes
+4
+```
+
+Going from a type to its other name needs `as`, which costs nothing when both have the same layout. `sizeof(T)` is the short form of `@sizeof`.
+
+## Types inside types
+
+A `using` inside `extend` belongs to the type, and is read with a dot:
+
+```carla
+using Buffer = |generic_ptr, uint|;
+extend Buffer { using Size = uint16; }
+
+-- in main
+Buffer.Size n = 512 as Buffer.Size;
+io.printf("%\n", n as int);
+```
+
+```output
+512
+```
+
+`ns_using` does the same as `using`.
 
 # Wide numbers {#wide-numbers}
 
@@ -182,7 +330,7 @@ io.printf("% % %\n", implicit(1), explicit(1), one_line(1));
 2 3 4
 ```
 
-Use `return` for early exits:
+Parameters of the same type can share it, `fn(int w, h)`. Use `return` for early exits:
 
 ```carla
 int clamp = fn(int x) {
@@ -216,6 +364,36 @@ if let value, ok := find(4); ok { io.printf("%\n", value); }
 ```output
 8
 ```
+
+## Nothing
+
+A `void` function ends by itself. `return;` leaves it before that, and `_` is the implicit form: the last thing of a block, without `;`.
+
+```carla
+void countdown = fn(int n) {
+    if n < 0 { io.println("negative"); return; }
+    if n == 0 { io.println("liftoff"); _ }
+    io.printf("%\n", n);
+    countdown(n - 1);
+}
+
+-- in main
+countdown(2);
+countdown(-1);
+```
+
+```output
+2
+1
+liftoff
+negative
+```
+
+`void f = fn() -> _;` is a function that does nothing.
+
+## References
+- Pass a function to another|carla/fn-ref
+- Use a function of C|carla/unfold
 
 # If and else {#if}
 
@@ -307,7 +485,7 @@ unknown
 
 | Form | Matches |
 | --- | --- |
-| `case 1:` | One value |
+| `case 1:` | One value. A literal takes the type of what is in the `switch`, such as a `char` |
 | `case 1, 2, 3:` | Any of the values |
 | `case 1, 2 where cond:` | One of the values, if the guard is also true |
 | `case let x:` | Anything, with the value bound to `x` |
@@ -323,11 +501,25 @@ Ranges for counting, `while let` for reading until something ends, and the C for
 for let i : 0..3 { io.printf("% ", i); }             -- range, end not included
 for 0..2 { io.print("x "); }                          -- no variable
 for int i = 0; i < 6; i += 2 { io.printf("% ", i); }  -- C style
+for uint8 i : 1..=3 { io.printf("% ", i); }           -- end included, and a type
 io.println("");
 ```
 
 ```output
-0 1 2 x x 0 2 4
+0 1 2 x x 0 2 4 1 2 3
+```
+
+`for ;; { ... }` never ends by itself. The C form also takes a binding, with a name for each value:
+
+```carla
+|int, int| limits = fn() { 1, 5 }
+
+-- in main
+for let low, high := limits(); low < high; low++ { io.printf("% ", low); }
+```
+
+```output
+1 2 3 4
 ```
 
 ## While
@@ -396,7 +588,7 @@ io.printf("% %\n", next_decade, label);
 
 # Defer
 
-Write the cleanup next to the allocation. `defer` runs it when the function ends, whatever `return` was taken, and the last one runs first.
+Write the cleanup next to the allocation. `defer` runs a call when the function ends, whatever `return` was taken, and the last one runs first.
 
 ```carla
 void bye = fn(c_strz who) { io.println(who); }
@@ -426,6 +618,8 @@ io.println(text);
 2 + 3 = 5
 ```
 
+Inside the body of an `if` or of a loop, it runs at the end of that body, on every turn.
+
 # Tuples
 
 Carla has no `struct` or `union`. A tuple groups data in declaration order, with a layout that you can predict and measure.
@@ -451,7 +645,10 @@ Lucas 8
 Ana 30
 ```
 
-`p->0` is a pointer to member 0 and `p->0.*` is the member itself, to read or write.
+`p->0` is a pointer to member 0 and `p->0.*` is the member itself, to read or write. It also works on the variable: `q->0.*`. The type doesn't need a name: `|int, bool| { 12, false }`.
+
+## Footer
+A variable with a tuple or an array refers to its data: after `let b := a;`, a change through `b` is seen in `a`. For another one, build it again from the members.
 
 ## References
 - Give the members names|carla/notes
@@ -479,6 +676,25 @@ io.printf("% %\n", sum, buffer[0]);
 24 9
 ```
 
+## Arrays of arrays
+
+The inner braces don't repeat the type. `.[T; N]*` is a pointer to an array:
+
+```carla
+int last = fn(.[int; 3]* list) { list.*[2] }
+
+-- in main
+let grid := .[.[int; 2]; 2] { { 1, 2 }, { 3, 4 } };
+let list := .[int; 3] { 7, 8, 9 };
+io.printf("% %\n", grid[1][0], last(&list));
+```
+
+```output
+3 9
+```
+
+An index that is a literal is checked: `list[5]` doesn't compile. One that is only known at run time isn't.
+
 # Pointers and memory {#pointers}
 
 Reading through a pointer is `p.*`, after the name, so a chain reads from left to right instead of from the inside out.
@@ -495,6 +711,26 @@ io.printf("% %\n", x, t.*);
 ```output
 10 5
 ```
+
+Sums on a pointer count elements, as in C, and `p[i]` is `.(p + i).*`:
+
+```carla
+-- in main
+let list := .[int; 4] { 1, 2, 3, 4 };
+let first := &list as int*;
+let last := first + 3;
+io.printf("% %\n", first[1], last.*);
+
+let nothing := nil as int*;
+if nothing == nil : io.println("null");
+```
+
+```output
+2 4
+null
+```
+
+`generic_ptr` is a pointer without a type: give it one with `as` before you read it.
 
 ## The heap
 
@@ -668,6 +904,75 @@ bool
 
 `[]T` takes any number of `T`s. `[]dyn` takes values of any type, with their type names. Without a name, the parameter is called `varargs`.
 
+# Function addresses {#fn-ref}
+
+A function can be an argument, as in C, but the call says it: `fn f(...)` calls an address and `f(...)` calls a name, so you always know which one you are reading.
+
+```carla
+extend int { void show = fn(self) { io.printf("int %\n", self.*); } }
+
+void greet = fn(c_strz who, int times) { io.printf("% x%\n", who, times); }
+void apply = fn(fn_ref f) { fn f("Ana", 2); }
+
+-- in main
+apply(::greet);                 -- `::name` is the address
+
+let g := ::greet;               -- it can be in a variable
+fn g("Lucas", 1);
+
+let show := ::int.show;         -- a method takes a pointer to its value
+let n := 5;
+fn show(&n);
+```
+
+```output
+Ana x2
+Lucas x1
+int 5
+```
+
+## Footer
+A `fn_ref` is only an address: the arguments aren't checked and the call gives no value back, so write the result through a pointer. There are no closures and no functions without a name, and an overloaded name has no single address.
+
+# Declarations {#unfold}
+
+Functions can be used before the line where they are written, because the precompiler declares them for you. `unfold` is that declaration, for when you need it by hand.
+
+```carla
+unfold int is_odd = fn(int n);
+
+int is_even = fn(int n) { if n == 0 { 1 } else { is_odd(n - 1) } }
+int is_odd  = fn(int n) { if n == 0 { 0 } else { is_even(n - 1) } }
+
+-- in main
+io.printf("% %\n", is_even(10), is_odd(10));
+```
+
+```output
+1 0
+```
+
+| Form | Use |
+| --- | --- |
+| `unfold T name = fn(...);` | The function comes later in the same program |
+| `extern T name = fn(...);` | The function comes from another program, such as a library of C |
+| `export T name = fn(...) { ... }` | Keeps the raw name of the symbol, so that others can link it. It can't have overloads |
+
+## From C and to C
+
+```carla
+export int triple = fn(int x) { x * 3 }   -- `long triple(long)`, for a header of C
+
+-- in main
+io.printf("%\n", triple(14));
+```
+
+```output
+42
+```
+
+An `extern` needs its library at link time: `carla build -l shared:m`, or the field `libs` of the [artifact](carla/build).
+
 # Namespaces and symbols {#namespaces}
 
 Group names without prefixes, and give a symbol a second name without a wrapper function: `set_symbol!` costs no call.
@@ -690,6 +995,8 @@ io.printf("% % % %\n", math.four_times(2), math.deep.thrice(2), dup(4), m.twice(
 8 6 8 10
 ```
 
+Types, constants and `extend` can also go in a namespace. The same namespace can be opened more than once, and inside it its names don't need the prefix.
+
 # Macros
 
 The precompiler, Norn, repeats code for you before the compiler sees it. It is the shortest way to give the same method to many types.
@@ -710,16 +1017,243 @@ io.printf("%\n", x.square());
 25
 ```
 
-| Directive | Use |
+A macro is private to its file, and `our @define` or `our @match` also gives it to whoever imports the file.
+
+## Values
+
+A value is one literal: a number, a text, `true`, `false` or `nil`. For any other code use braces.
+
+```carla
+@define SIZE 4;
+@define NAME "Carla";
+@define DEBUG;                  -- it exists, without a value
+
+const first := SIZE;
+@redef SIZE 8;                  -- changes it from here on
+const second := SIZE;
+@undef SIZE;                    -- `SIZE` is a common name again
+
+-- in main
+io.printf("% % %\n", first, second, "I am " NAME);
+```
+
+```output
+4 8 I am Carla
+```
+
+## Parameters
+
+A parameter can say what it takes, so a mistake shows up in the call and not inside the macro. The same name can have several forms, chosen by the arguments.
+
+```carla
+int max_of = fn(int a, b) { if a > b { a } else { b } }
+
+@define MAX(a) { a }
+@define MAX(a, b) { max_of(a, b) }
+
+@define GETTER(name: identifier, value: int) {
+    int get_ ## name = fn() { value }      -- `##` joins two names
+    c_strz name ## _text = fn() { #name }  -- `#` makes a text
+}
+GETTER(age, 14)
+
+@define CONST(p: |identifier, literal|) { const p::0 := p::1; }
+CONST(|answer, 42|)
+
+@define COUNT(list: []expr) { list::len }
+
+-- in main
+io.printf("% %\n", MAX(3), MAX(3, 8));
+io.printf("% % % %\n", get_age(), age_text(), answer, COUNT(1, 2, 3));
+```
+
+```output
+3 8
+14 age 42 3
+```
+
+| Kind | Takes |
 | --- | --- |
-| `@define`, `@redef`, `@undef` | Macros |
-| `@match` | Macros with a pattern |
-| `@for`, `@zip` | Repeat code |
-| `@if`, `@elseif`, `@else`, `@assert` | Conditions over macros |
-| `@embed("./file")` | The text of a file |
+| `identifier` | A name |
+| `literal`, `string`, `int` | Any literal, a text, an integer |
+| `expr` | An expression |
+| `type` | A type |
+| `block` | A `{ ... }` |
+| `token`, `tt` | One token; one token or a whole group |
+| `any` | Whatever comes, the same as no kind |
+| `\|a, b\|` | A tuple of kinds: `p::0` and `p::1` are its items |
+| `[]kind` | Any number of them: `list::len` counts them |
+
+## Footer
+A macro runs before the compiler knows any type. To decide by type, use [reflection](carla/reflection); to decide by machine, use [constexpr](carla/constexpr).
 
 ## References
+- Repeat and choose code|carla/norn-control
+- Syntax of your own|carla/match
 - Norn|https://github.com/devlucasfs/norn
+
+# Repeat and choose code {#norn-control}
+
+A table of values written once can become constants, functions and the check that they agree. When a line is added to the table, nothing else is forgotten.
+
+```carla
+@for |name, value| in (|red, 1|, |green, 2|, |blue, 4|) {
+    const $name := $value;
+}
+@for i in 1..=3 { int square_$i = fn() { $i * $i } }
+
+-- in main
+let powers := .[int; 4] { @for i in 0..4 sep ", " { $i * $i * $i } };
+io.printf("% % %\n", red | blue, square_3(), powers[3]);
+```
+
+```output
+5 9 27
+```
+
+| After `in` | Goes through |
+| --- | --- |
+| `0..4`, `0..=4` | Numbers, without and with the end |
+| `range(0, 10, 2)` | Numbers with a step |
+| `(a, b, c)` | A list of anything |
+| `(\|a, 1\|, \|b, 2\|)` | A list of tuples, with one name for each item: `@for \|k, v\| in ...` |
+| `$name` | A list that is in a `@define name { (a, b, c) }` |
+
+`sep ", "` goes between the turns, and `$_index` is the number of the turn, from 0. `@zip` goes through several lists at the same time:
+
+```carla
+@zip name, value in (one, two), (1, 2) { const $name := $value; }
+
+-- in main
+io.printf("% %\n", one, two);
+```
+
+```output
+1 2
+```
+
+## Conditions
+
+`@if` keeps a block and throws the others away. `@assert` stops the build with your message.
+
+```carla
+@define WORD 8;
+@define FAST;
+
+@assert WORD ge 4, "the word is too small";
+
+@if WORD eq 8 and FAST { const mode := "fast, 64 bits"; }
+@elseif WORD eq 4      { const mode := "32 bits"; }
+@else                  { const mode := "slow"; }
+
+-- in main
+io.println(mode);
+```
+
+```output
+fast, 64 bits
+```
+
+The comparisons are `eq`, `ne`, `lt`, `le`, `gt` and `ge`, joined by `and`, `or` and `not`. A name alone is true when it is defined.
+
+```carla | fails
+@define WORD 2;
+@assert WORD ge 4, "the word is too small";
+
+-- in main
+io.println("never built");
+```
+
+```output
+Norn: @assert failed: the word is too small
+```
+
+## A file inside the program
+
+`@embed` is the text of a file, so the binary doesn't need it at run time:
+
+```carla file:src/motto.txt | save
+small and explicit
+```
+
+```carla
+-- in main
+io.print(@embed("./motto.txt"));
+```
+
+```output
+small and explicit
+```
+
+# Syntax of your own {#match}
+
+`@match` changes a pattern of tokens for a template, wherever it appears. A block such as `unless`, or a small language for your tests, doesn't have to wait for the compiler to have it.
+
+```carla
+@match { unless(cond:$expr) body:$block } { if !.($cond) $body }
+
+-- in main
+let ready := false;
+unless(ready) { io.println("not ready"); }
+```
+
+```output
+not ready
+```
+
+The first token is the anchor and has to be a literal one, such as `unless`. `name:$kind` captures a piece, with the [kinds of the macros](carla/macros), and `$name` puts it in the template. `#$name` puts it as a text.
+
+```carla
+@match { show value:$expr; } { io.printf("% = %\n", #$value, $value); }
+
+-- in main
+let a := 2;
+show a + 3;
+```
+
+```output
+a + 3 = 5
+```
+
+## Pieces that repeat
+
+`name..$( ... )` captures a group many times. After it come the separator and how many: `*` for any number, `+` for at least one.
+
+```carla
+@match { print_all[items..$(v:$expr),*]; } { ...$(io.println($items::v);) }
+@match { numbers[items..$(v:$expr),+] }    { .[int; 3] { ..$($items::v) } }
+
+-- in main
+print_all["a", "b"];
+let list := numbers[4, 5, 6];
+io.printf("%\n", list[2]);
+```
+
+```output
+a
+b
+6
+```
+
+In the template, `$items::v` is the piece of this turn. `..$( ... )` repeats with the same separator of the pattern, and `...$( ... )` without any.
+
+A piece that may not be there is a group with `?`:
+
+```carla
+@match { log text:$literal $(at line:$int)?; } { io.printf("% [%]\n", $text, #$line); }
+
+-- in main
+log "saved" at 12;
+log "closed";
+```
+
+```output
+saved [12]
+closed []
+```
+
+## Footer
+A `$expr` goes on until the next token of the pattern, so put one after it: `unless(cond:$expr)` works, and `unless cond:$expr body:$block` would take the block too.
 
 # Notes
 
@@ -761,6 +1295,9 @@ io.printf("% %\n", user_id, years);
 7 14
 ```
 
+## References
+- Read them|carla/reflection
+
 # Type reflection {#reflection}
 
 Ask the compiler about a type and get a plain value back. There is no table of types in the binary, as there is in Go or Java.
@@ -801,9 +1338,7 @@ no xml
 | `@fieldinfo(T / v, i)` | Type, offset, size and note of a member |
 | `@note(T / v, i, "key")`, `@hasnote(...)` | The value of a key; whether it exists |
 | `@fieldindex(T / v, "key", "value")` | Index of the member with that note |
-| `@field(ptr, "key", "value")` | The member itself, to read or write |
-| `@destruct(v)` | One variable per member |
-| `@json(v / ptr)` | The value as JSON |
+| `@field(ptr, "key", "value")`, `@field(ptr, i)` | The member itself, to read or write |
 
 ## A member by its note
 
@@ -825,6 +1360,70 @@ io.printf("%\n", age_of(&p));
 ```output
 30
 ```
+
+## References
+- Types and members as values|carla/type-builtins
+
+# Types as values {#type-builtins}
+
+Code for any type needs the types of its parts. These builtins give them, usable where a type goes, so a generic container or a serializer doesn't need a list of cases.
+
+```carla
+using Person = |int `id:"id"`, byte `id:"age"`|;
+
+-- in main
+let p := .(Person { 7, 14 });
+@typeof(p) copy = p;
+@fieldtype(Person, 1) age = 30 as byte;
+@elemtype(int32*) n = 5 as int32;
+io.printf("% % %\n", @typename(copy), @typename(age), @typename(n));
+
+io.printf("% members\n", @fieldcount(Person));
+if @hasfield(Person, "id", "age") : io.println("has an age");
+io.printf("% % %\n", @kind(Person), @kind(byte*), @kind(1.5));
+
+let empty := @zero(Person);
+io.printf("%:#\n", empty);
+```
+
+```output
+Person byte int32
+2 members
+has an age
+tuple pointer float
+Person {
+    id: 0,
+    age: 0
+}
+```
+
+`@kind` looks through the aliases of a type and gives `int`, `uint`, `float`, `bool`, `string`, `c_strz`, `tuple`, `array`, `pointer` or `void`.
+
+## A name that arrives at run time
+
+`@field` needs the name in the source. `@setfield` and `@getfield` take any `c_strz`, such as one from a form or a command line, and need `reflect`:
+
+```carla
+..@import("reflect");
+using Person = |int `id:"id"`, byte `id:"age"`|;
+
+-- in main
+let p := .(Person { 7, 14 });
+let name := "age";
+
+let set  := @setfield(&p, "id", name, 30 as byte);
+let miss := @setfield(&p, "id", "a" as c_strz, 30 as byte);
+
+let age := 0 as byte;
+let got := @getfield(&p, "id", name, &age);
+io.printf("% % % %\n", set, miss, got, age as int);
+```
+
+```output
+1 0 1 30
+```
+
+The type of the value picks the member too: the result is `false`, and nothing changes, when no member **of that type** has the name. When the name is a literal both things are checked at compile time, and a number takes the type of the member: `@setfield(&p, "id", "age", 30)`.
 
 # JSON
 
@@ -870,6 +1469,70 @@ io.println(list);
 ## Footer
 The result is allocated: free it with `.deinit()`. Inside an extension, use `@json(self)`. Pointer members and repeated keys are compile errors.
 
+# Read JSON {#json-read}
+
+With a second argument `@json` goes the other way: from a text to a value of your type, already checked. You don't walk a tree of nodes to find out that a number was a string.
+
+```carla
+..@import("json");
+
+using Address = |string `json:"street"`, uint16 `json:"number"`|;
+using Person = |int `json:"user_id"`, byte `id:"age"`, Address `json:"address"`|;
+
+-- in main
+let text := "{\"age\": 14, \"address\": {\"street\": \"Main St\", \"number\": 12}, \"user_id\": 7}";
+
+if let p, ok, error, at := @json(text, Person); ok {
+    let again := @json(p);
+    io.println(again);
+    again.deinit();
+    @jsonfree(&p);
+}
+
+if let _, ok, error, at := @json("{\"age\": 300}", Person); !ok {
+    io.printf("byte %: %\n", at, error);
+}
+```
+
+```output
+{"user_id":7,"age":14,"address":{"street":"Main St","number":12}}
+byte 8: the number doesn't fit in the type
+```
+
+The text is a `string`, a `heap_string` or a `c_strz`. The result is the value, whether it worked, the error, and the byte of the text where the error is.
+
+- The members come in any order. A key that the type doesn't have is skipped, and a member that the text doesn't have stays at zero, like one that is `null`.
+- An array, or a tuple without notes, needs exactly the number of values that it has.
+- Integers are checked against the size of the type, and floats are rounded to the nearest one.
+- The strings are allocated. `@jsonfree(&p)` frees all the ones of a value. After an error there is nothing to free: the value is at zero.
+
+## Into a value that exists
+
+With a pointer in place of the type, it fills the value and gives only the last three results:
+
+```carla
+..@import("json");
+using Config = |int `id:"port"`, bool `id:"debug"`|;
+
+-- in main
+let config := @zero(Config);
+if let ok, error, at := @json("{\"debug\": true, \"port\": 8080}", &config); ok {
+    io.printf("%:#\n", config);
+}
+```
+
+```output
+Config {
+    port: 8080,
+    debug: true
+}
+```
+
+It replaces the members without freeing the old strings, and doesn't touch the ones with `json:"-"`.
+
+## Footer
+Floats of more than 64 bits and pointers can't be read.
+
 # Imports
 
 A module is a value with a name that you choose, and what it shows to others is marked with `our`. Nothing leaks by accident, as a macro of a C header does.
@@ -910,7 +1573,21 @@ int main = fn() {
 ```
 
 - A file is compiled only once, even if several files import it. To repeat it at each `..@import`, start the file with `@pragma always`.
-- Inside a library, `@outside { ..@import("strings"); }` keeps those imports out of the namespace of the library.
+- Inside a library, `@outside { ..@import("strings"); }` keeps those imports out of the namespace that the library is imported into.
+- Two files can import each other with `..@import`, but not with a name.
+
+## What a file shows
+
+Functions and types are visible to whoever imports their file. Constants, names of imports and macros are private, unless they have `our`:
+
+| Form | Effect |
+| --- | --- |
+| `our const sides := 4;` | The constant goes with the import |
+| `our const io := @import("stdio");` | So does the name of a module |
+| `our ..@import("./colors.crl");` | Passes on what `colors.crl` shows |
+| `our @define`, `our @redef`, `our @match` | The macro goes with the import |
+
+Macros also go the other way: the imported file starts with all the macros that the importing one has at that line, `our` or not. It can define its own with the same names.
 
 ## References
 - The standard library|stdlib/overview
@@ -941,14 +1618,18 @@ Conditions are Lua expressions, evaluated by Runa with the definitions of `core/
 | `arch` | `x86_64`, `aarch64`, `xtensa_lx7`, `avr`, `llvm`... |
 | `os` | `Linux`, `Windows`, `Darwin`, `NO_OS`... |
 | `larch` | With `-t llvm`, the machine chosen by `--larch` |
-| `floats`, `wide` | 1 when the program uses floats, or numbers of more than 64 bits |
+| `chip` | With `--larch` and a chip, its name |
+| `libc` | `gnu` when the program links the one of the system, or else `none` |
+| `floats`, `wide`, `pretty` | 1 when the program uses floats, numbers of more than 64 bits, or `%:#` |
+
+It also goes around declarations, outside a function: `constexpr(runa: os == Linux and arch == x86_64) { ... }`.
 
 ## References
 - Add your own definitions|runa/definitions
 
 # Low level {#low-level}
 
-System calls, registers and function addresses are part of the language. No inline assembly, no compiler attribute and no vendor header.
+System calls and function addresses are part of the language. No inline assembly, no compiler attribute and no libc in the middle.
 
 ```carla
 void hello = fn() { io.println("called through a fn_ref"); }
@@ -966,14 +1647,14 @@ called through a fn_ref
 
 | Keyword | Use |
 | --- | --- |
-| `syscall! 0xNN(...)` | Direct system call |
+| `syscall! 0xNN(...)` | Direct system call, with the number of your target. It gives an `int` |
 | `extern T name = fn(...);` | A function defined elsewhere, such as in C |
 | `export T name = fn(...) {...}` | Keeps the raw symbol name, for others to link |
 | `reg[...]` | A register, an I/O port or a memory address |
 
-## Registers
+# Registers and hardware {#registers}
 
-You say what kind of location it is, how many bits it has and which of them you want:
+A register of a chip is written as what it is: a place, its width and its bits. The manual of the chip and your code use the same numbers, with no vendor header in between.
 
 ```carla file:src/main.crl | target:avr_atmega328p board:arduino
 @_start
@@ -984,16 +1665,57 @@ void main = fn() {
 }
 ```
 
+The parts are the kind, the name or the address, the size in bits and then, in any case optional, what you may do with it, a lane or some bits.
+
 | Location | Meaning |
 | --- | --- |
 | `reg[reg, ax, 64]` | General register |
 | `reg[sreg, ccount, 32]` | Special register |
 | `reg[vreg, xmm0, 128]` | SIMD register |
-| `reg[mem, 0x2000, 32, ro]` | Memory-mapped address, read only |
-| `reg[io, 0x25, 8, 0..3]` | Bits of an I/O port |
+| `reg[vreg, xmm0, 128, u32, 2]` | Lane 2 of it, seen as `uint32`s: `u8` to `u128`, `i8` to `i128`, `f16` to `f64` |
+| `reg[mem, 0x2000, 32]` | Memory-mapped address |
+| `reg[io, 0x25, 8]` | I/O port |
+| `reg[mem, 0x2000, 32, ro]` | Read only; also `wo`, write only, and `rw` |
+| `reg[io, 0x25, 8, 0..3]`, `0..=2` | Only these bits |
+
+A whole location is a value like any other. Bits are written with `=` and a binary literal, and read with `.*` and an `as`:
+
+```carla
+-- in main
+reg[reg, r12, 64] = 0b1000;
+reg[reg, r12, 64] += 2;
+let all := reg[reg, r12, 64];
+let some := reg[reg, r12, 64, 1..=3].* as int;
+io.printf("% %\n", all, some);
+
+reg[vreg, xmm9, 128, u32, 2] = 7;
+let lane := reg[vreg, xmm9, 128, u32, 2];
+io.printf("%\n", lane);
+```
+
+```output
+10 5
+7
+```
+
+## Does it exist?
+
+`reg_ok[...]` is a `bool` of compile time that says whether the location is valid. `reg[...]` with an invalid one is a compile error.
+
+```carla
+-- in main
+io.printf("% %\n", reg_ok[vreg, xmm0, 128, u32, 2], reg_ok[vreg, xmm0, 128, u32, 7]);
+```
+
+```output
+1 0
+```
 
 ## Footer
-Slices of bits are written with `=` and a binary literal, and read with `.*`. To build this example, add the override of the [Sake docs](sake/override) to your project.
+The compiler doesn't reserve the registers that you name: between two of your lines it may use them too. To build the first example, add the override of the [Sake docs](sake/override) to your project.
+
+## References
+- Chips and cores|morgana/microcontrollers
 
 # Targets {#targets}
 
@@ -1041,30 +1763,175 @@ workspace/
 | Command | Description |
 | --- | --- |
 | `carla init` | Makes the current folder a Carla project |
-| `carla build` | Compiles (`-t` target, `-M` board, `-m` entry file, `-o` formats, `-l` libs) |
+| `carla build` | Compiles, with [these flags](carla/build) |
 | `carla upload` | Flashes a microcontroller (`-t` target, `-m` board, `-d` device, `-b` baud rate) |
-| `carla pkg` | `-i author@lib` installs, `-u author@lib` updates, `-g` uses the global path |
+| `carla pkg` | [Packages](carla/packages): `-i author@lib` installs, `-u author@lib` updates, `-g` uses the global path |
+| `carla lsp` | The language server, for the [editors](carla/editors) |
 | `carla version`, `carla help` | Version; every command with its flags |
-
-With `-g` a package is imported by its name, `@import("foo.h")`. Installed in the project, it is imported by its path. Then add `shared:foo` to the `libs` of the artifact.
 
 ## References
 - target.eva|eva/project-files
 - Sake|sake/overview
+
+# Build outputs {#build}
+
+One build can give the program, a library for C and one for each machine you support. The list lives in `target.eva`, so everybody who clones the project gets the same files.
+
+```eva file:target.eva
+@target
+main: "src/main.crl"
+constexpr: "core/constexpr.lua"
+artifacts: [
+    "auto",
+    {
+        target: "aarch64-linux"
+        outputs: [ "static-archive", "shared-object" ]
+        libs: [ "shared:m" ]
+    }
+]
+```
+
+An artifact is the name of a target, or a map with these fields:
+
+| Field | Meaning | Default |
+| --- | --- | --- |
+| `target` | A [target](carla/targets), or `"auto"` for this machine | Needed |
+| `outputs` | `native-bin`, `static-archive`, `shared-object` | `[ "native-bin" ]` |
+| `libs` | Libraries to link, as `"shared:name"` or `"static:name"` | None |
+
+Each result goes to its own folder: `target/<target>/<output>/`.
+
+## Flags
+
+The flags win over the file, for one build:
+
+| Flag of `carla build` | Use |
+| --- | --- |
+| `-t`, `--target` | Target |
+| `-M`, `--mcu` | Board, such as `arduino` or `esp32` |
+| `-m`, `--main` | Entry file |
+| `-C`, `--constexpr` | The Lua file with the definitions of `constexpr` |
+| `-o`, `--output-format` | Outputs, separated by commas |
+| `-l`, `--libs` | Libraries, as `shared:m,static:foo` |
+
+| Flag of `carla upload` | Use | Default |
+| --- | --- | --- |
+| `-t`, `--target` and `-m`, `--mcu` | Target and board | |
+| `-d`, `--device` | Serial port | `/dev/ttyUSB0`; `COM3` on Windows; `/dev/tty.usbserial` on macOS |
+| `-b`, `--baudrate` | Speed | `115200` |
+
+## Tricks
+
+A trick is a flag for the whole compiler, and not for one command:
+
+| Trick | Use |
+| --- | --- |
+| `--platform:<name>` | The defaults of the flags come from `@<name>` of `target.eva`, and not from `@target` |
+| `--larch:<machine>` | The machine of `-t llvm`: `x86_64-linux`, `riscv64-linux`, a core or a chip |
+| `--libc` | With `-t llvm` on Linux, links the glibc of that machine. By default there is no libc |
+
+## References
+- target.eva|eva/project-files
+- Cores and chips|morgana/microcontrollers
+
+# Publish a package {#packages}
+
+A package is a repository that has a header. Who installs it types one line, and with the libraries already built, nothing is compiled there.
+
+```shell
+carla pkg -i author@lib        # into the project
+carla pkg -i author@lib -g     # for all the projects
+carla pkg -u author@lib        # update
+```
+
+The files of the repository:
+
+- `include.h.crl`, in the root, in `lib-binaries` or in `src`, is the header: `extern` functions and types. It is installed as `<repository>.h.crl`.
+- `lib-binaries/`, if it exists, has the libraries ready, as `libfoo-x86_64-linux.so` and `libfoo-x86_64-windows.dll`. The one of the machine is installed as `libfoo.so`, together with the ones of the same architecture for the other systems.
+- Without that folder, Carla builds the project of the repository and takes the libraries that come out, so its `target.eva` needs `shared-object` in the `outputs`.
+
+| | Libraries go to | Header goes to | Import |
+| --- | --- | --- | --- |
+| In the project | `./libs` | `./libs` | `@import("./../libs/foo.h.crl")`, from `src` |
+| With `-g` | `~/.carla/shared` | `~/.carla/libs` | `@import("foo.h")` |
+
+Then add `"shared:foo"` to the `libs` of the [artifact](carla/build). Packages come from GitHub, and `-p` chooses another provider.
+
+# Editors {#editors}
+
+The editor asks the compiler itself, so an error that you see while you type is the one that `carla build` would give, and a type shown is the real one.
+
+```shell
+carla lsp      # started by the editor, not by you
+```
+
+It is a language server: errors while you type, completion, hover, signatures, go to definition, references, symbols, the types of the variables and a formatter. It reads the text that isn't saved yet.
+
+## Zed
+
+The extension [Carla](https://github.com/devlucasfs/carla-zed) has the colors of Carla, Eva and Sake and the language server, in one package. It uses the `carla` of the `PATH`, or else the one in `~/.carla/bin`. For another one, in the settings:
+
+```json
+{ "lsp": { "carla": { "binary": { "path": "/path/to/carla", "arguments": ["lsp"] } } } }
+```
+
+## Other editors
+
+Any editor with LSP can start `carla lsp` for the files `.crl`. In a folder with a `target.eva` the program starts at its `main`; a file that `main` doesn't import is checked alone. `constexpr` is evaluated for the machine where the editor is.
+
+## The formatter
+
+It puts the indentation and the spaces in order, leaves at most one blank line and aligns the notes and the comments that are together. A tuple with notes gets one member per line. In the rest, where a line breaks and the columns that you aligned stay as you wrote them. While a bracket, a text or a note is open it changes nothing.
 
 # Known limitations {#known-limitations}
 
 It is better to read these here than to find them at midnight. They are gaps of the alpha, not decisions of design.
 
 - **Concepts** only accept values that fit in a machine word, and a function can't have two parameters with the same concept.
-- **Inclusive ranges** (`0..=9`) are rejected in loops. Use `0..10`.
 - **`let p := T { ... };`** with a tuple needs a group: `let p := .(T { ... });`. Arrays don't.
-- **Arrays inside tuples** can be measured, but not built.
+- **Arrays inside tuples** can be measured, but not built. `@json(text, ptr)` can fill one that is in allocated memory.
 - **`@field(&p, ...)`** only works for the first member. Keep the pointer in a variable first.
 - **Tuple types written inline in a builtin**, as in `@sizeof(|int, byte|)`, are split at the comma. Name the type with `using`.
 - **Comparisons inside a returned tuple** (`x, x > 2`) fail to build. Return `true` / `false` from an `if`.
-- **`printf` with a `string`** adds an error text after it. Print it with `print` or `println`. `c_strz` and `heap_string` are fine.
+- **Bits of a register** (`reg[mem, 0x2000, 32, 0..3]`) are only written with `=` and a binary literal, and read with `.*`.
+- **`half` and `float16`**, like `short` and `int16`, are different names: going from one to the other needs `as`.
+- **Files that import each other** have to do it with `..@import`, not with a name.
 - **AVR** needs two lines in the `Sake` of the project, see [override a step](sake/override).
-- **Floating point** works on x86_64 and through LLVM, not on AVR or Xtensa. There is no math library yet: declare the functions of C with `extern` and build with `-l shared:m`.
-- **Numbers of more than 64 bits** can't be arguments of a C function.
-- **Short global names** such as `c` or `i` can clash with local variables of the standard library.
+- **Floating point** works on x86_64 and through LLVM, not on AVR or Xtensa. `float16` needs a processor with F16C, and concepts don't accept floats. There is no math library yet: declare the functions of C with `extern` and build with `-l shared:m`.
+- **Numbers of more than 64 bits** can't be arguments of a C function. On Windows they haven't been tested yet.
+- **Common global names** such as `c`, `i` or `total` can clash with local variables of the standard library: the error points to a file of `~/.carla/libs`.
+
+# Every word of the language {#words}
+
+The whole vocabulary fits in one page. If a word isn't here, it is the name of something that you or a library wrote.
+
+| Keyword | Where |
+| --- | --- |
+| `let`, `var`, `const`, `mut` | [Variables and constants](carla/variables-and-constants); `mut self` in a method says to the reader that it changes the value |
+| `fn`, `return`, `dyn`, `varargs` | [Functions](carla/functions), [variadic functions](carla/variadics) |
+| `if`, `else`, `switch`, `case`, `default`, `where` | [If](carla/if), [switch](carla/switch), [concepts](carla/concepts) |
+| `for`, `while`, `repeat`, `break`, `continue` | [Loops](carla/loops) |
+| `defer` | [Defer](carla/defer) |
+| `using`, `ns_using`, `as`, `sizeof` | [Type names](carla/using) |
+| `extend`, `self` | [Extensions](carla/extend) |
+| `concept` | [Concepts](carla/concepts) |
+| `namespace`, `set_symbol!` | [Namespaces and symbols](carla/namespaces) |
+| `unfold`, `extern`, `export` | [Declarations](carla/unfold) |
+| `our` | [Imports](carla/imports) |
+| `constexpr`, `runa` | [Compile-time targets](carla/constexpr) |
+| `reg`, `reg_ok` | [Registers and hardware](carla/registers) |
+| `syscall!` | [Low level](carla/low-level) |
+| `true`, `false`, `nil`, `nullptr`, `_` | [Literals](carla/literals); `_` ignores a value, or returns nothing |
+
+| Builtin | Where |
+| --- | --- |
+| `@import`, `@outside`, `@pragma` | [Imports](carla/imports) |
+| `@_start` | [Getting started](carla/getting-started) |
+| `@typeof`, `@typename`, `@sizeof`, `@alignof`, `@offsetof`, `@typeinfo`, `@fieldinfo`, `@fieldindex`, `@field`, `@note`, `@hasnote` | [Type reflection](carla/reflection) |
+| `@fieldtype`, `@elemtype`, `@fieldcount`, `@hasfield`, `@kind`, `@zero`, `@setfield`, `@getfield` | [Types as values](carla/type-builtins) |
+| `@destruct` | [Notes](carla/notes) |
+| `@json`, `@jsonfree` | [JSON](carla/json), [read JSON](carla/json-read) |
+| `@define`, `@redef`, `@undef` | [Macros](carla/macros) |
+| `@for`, `@zip`, `@if`, `@elseif`, `@else`, `@assert`, `@embed` | [Repeat and choose code](carla/norn-control) |
+| `@match` | [Syntax of your own](carla/match) |
+| `@uncert` | [errors](stdlib/errors) |

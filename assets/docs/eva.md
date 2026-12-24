@@ -70,7 +70,7 @@ Five types and `nil`. There are no dates, no hexadecimal and no five ways of wri
 | `number` | `8080`, `-5`, `3.14`, `1e3` |
 | `boolean` | `true`, `false` |
 | `list` | `[ 1, 2, 3 ]`, with commas |
-| `map` | `{ key: value key: value }`, without commas |
+| `map` | `{ key: value key: value }`; the commas are optional |
 | `nil` | `nil`, the absence of a value |
 
 ```eva file:config.eva
@@ -111,8 +111,6 @@ map: {
 map: { led_1: 13, led_2: 12 }
 ```
 
-## Footer
-Three details of the current parser: leave a space or a new line before `]` and `}`, don't start a string with a space, and end the file with a new line.
 
 # References {#ref}
 
@@ -425,3 +423,6 @@ artifacts: [
 ```
 
 With `--platform:esp32`, Carla reads `@esp32` instead of `@target`, so each platform can have its own defaults in the same file.
+
+## References
+- Every field of an artifact|carla/build
