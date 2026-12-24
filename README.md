@@ -20,6 +20,7 @@ samples, guidance on mobile development, and a full API reference.
 
 - The docs are in `assets/docs/*.md`; the format is described at the top of `lib/docs_markdown.dart`.
 - The examples of the home page are in `lib/home_examples.dart`, and the benchmark times in `lib/home_benchmarks.dart`.
+- The version of Carla comes from `src/commands/version.rs` of its repository, read when the site opens (`lib/carla_version.dart`).
 - The fonts in `assets/google_fonts` come from `tool/make_fonts.py`. A new weight of a font goes there too, and the ones of the first screen are also in `lib/main.dart` and `web/index.html`.
 - The photos of the processors come from `tool/make_chips.py`. Credits: `tool/chips/CREDITS.md`.
 

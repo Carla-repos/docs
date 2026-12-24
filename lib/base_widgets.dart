@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'carla_version.dart';
 import 'theme.dart';
 
 // ─────────────────────────────────────────────────────────────
@@ -68,6 +69,19 @@ class CDescription extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A [CDescription] with the current version of Carla in it.
+class VersionText extends StatelessWidget {
+  final String Function(String version) text;
+  final double size;
+  const VersionText({super.key, required this.text, required this.size});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: carlaVersion,
+    builder: (_, version, _) => CDescription(text: text(version), size: size),
+  );
 }
 
 // ─────────────────────────────────────────────────────────────

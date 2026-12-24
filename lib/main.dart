@@ -3,11 +3,13 @@ import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'app_router.dart';
+import 'carla_version.dart';
 import 'docs_repository.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   usePathUrlStrategy();
+  loadCarlaVersion(); // nobody waits for it
   await _loadFonts();
   runApp(const CarlaApp());
   // So that the docs are ready when somebody opens them.

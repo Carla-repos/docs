@@ -84,13 +84,13 @@ class _HomePageState extends State<HomePage> {
                     child: DiscordCard(),
                   ),
                 ),
-                const PageSection(
+                PageSection(
                   topBorder: true,
                   child: Align(
                     alignment: Alignment.centerLeft,
-                    child: CDescription(
-                      text:
-                          'Carla $version. Every example of this site is '
+                    child: VersionText(
+                      text: (v) =>
+                          'Carla $v. Every example of this site is '
                           'compiled and compared with the output that you see.',
                       size: 14,
                     ),

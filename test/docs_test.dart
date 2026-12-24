@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:docs/carla_version.dart';
 import 'package:docs/code_view.dart';
 import 'package:docs/docs_content.dart';
 import 'package:docs/docs_markdown.dart';
@@ -237,6 +238,32 @@ void main() {
       expect(overflows, isEmpty);
     });
   }
+
+  test('the version of Carla', () {
+    String? read(String v) => parseCarlaVersion(
+      'use crate::x;\n\npub const CARLA_VERSION: &\'static str = "$v";\n'
+      'const CARLA_PS: &\'static str = "The MCUs time";\n',
+    );
+    expect(read('26.4+patch-4'), '26.4 patch 4 (alpha)');
+    expect(read('26.10+patch-0012'), '26.10 patch 12 (alpha)');
+    expect(read('26.5'), '26.5 (alpha)');
+    expect(read('26.5+patch-'), isNull);
+    expect(parseCarlaVersion('404: Not Found'), isNull);
+  });
+
+  testWidgets('a new version of Carla shows on the page', (t) async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    final old = FlutterError.onError;
+    FlutterError.onError = (_) {}; // the fonts don't load in a test
+    final before = carlaVersion.value;
+    addTearDown(() => carlaVersion.value = before);
+    await t.pumpWidget(const MaterialApp(home: HomePage()));
+    carlaVersion.value = '27.0 (alpha)';
+    await t.pump();
+    FlutterError.onError = old;
+    expect(find.text('Version 27.0 (alpha)'), findsOneWidget);
+    expect(find.textContaining('Carla 27.0 (alpha).'), findsOneWidget);
+  });
 
   testWidgets('newer docs do not move the entry being read', (t) async {
     GoogleFonts.config.allowRuntimeFetching = false;

@@ -54,7 +54,7 @@ class HeroSection extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 14),
-        const CDescription(text: 'Version $version', size: 13),
+        VersionText(text: (v) => 'Version $v', size: 13),
       ],
     );
     final code = CodeView.of(heroExample);

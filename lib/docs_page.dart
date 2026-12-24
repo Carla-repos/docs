@@ -628,7 +628,7 @@ class _DocsPageState extends State<DocsPage> {
                       onRef: _openRef,
                       onCopyLink: () => _copyLink(b, b.entries[i]),
                     ),
-                  CDescription(text: 'Carla ecosystem, $version', size: 14),
+                  VersionText(text: (v) => 'Carla ecosystem, $v', size: 14),
                 ],
               ),
             ),
