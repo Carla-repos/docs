@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -15,6 +16,7 @@ import 'docs_repository.dart';
 import 'docs_search.dart';
 import 'docs_text.dart';
 import 'links.dart';
+import 'pressable.dart';
 import 'theme.dart';
 
 /// Opens a docs book: fade out, loading bar, then the docs page.
@@ -207,15 +209,29 @@ class DocsPage extends StatefulWidget {
 
 class _DocsPageState extends State<DocsPage> {
   late DocBook _book = bookById(widget.bookId);
-  late String _active =
-      (widget.entryId != null && findEntry(_book, widget.entryId!) != null)
-      ? widget.entryId!
-      : _book.entries.first.id;
+
+  /// The entry being read. Only the menu listens, so a scroll rebuilds nothing
+  /// else.
+  late final _active = ValueNotifier(
+    (widget.entryId != null && findEntry(_book, widget.entryId!) != null)
+        ? widget.entryId!
+        : _book.entries.first.id,
+  );
+
+  /// The page as a list of blocks, of which only the visible ones exist.
+  late List<_Block> _blocks = _blocksOf(_book);
+
+  /// The block at offset 0. The ones before it grow upwards, so a jump to any
+  /// entry is exact without the height of what is in between.
+  late int _anchor = _startOf(_active.value);
+  final _above = GlobalKey();
+  final _below = GlobalKey();
+  final _view = GlobalKey();
+  bool _updating = false;
   final _scroll = ScrollController();
   final _scaffold = GlobalKey<ScaffoldState>();
   final _search = TextEditingController();
   final _focus = FocusNode();
-  final _keys = <String, GlobalKey>{};
   Timer? _urlTimer;
   List<SearchHit> _hits = const [];
 
@@ -223,63 +239,75 @@ class _DocsPageState extends State<DocsPage> {
       defaultTargetPlatform == TargetPlatform.macOS ||
       defaultTargetPlatform == TargetPlatform.iOS;
 
-  GlobalKey _key(DocBook b, DocEntry e) =>
-      _keys.putIfAbsent('${b.id}/${e.id}', () => GlobalKey());
-
   @override
   void initState() {
     super.initState();
     DocsRepository.revision.addListener(_onNewDocs);
-    // Deep link: /docs/<book>/<entry> scrolls straight to that entry.
-    final id = widget.entryId;
-    final e = id == null ? null : findEntry(_book, id);
-    if (e != null) {
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => _scrollTo(_book, e, animate: false),
-      );
-    }
   }
 
   @override
   void dispose() {
     DocsRepository.revision.removeListener(_onNewDocs);
     _urlTimer?.cancel();
+    _active.dispose();
     _scroll.dispose();
     _search.dispose();
     _focus.dispose();
     super.dispose();
   }
 
-  /// Where the entry being read is on the screen.
-  double? _activeTop() {
-    final e = findEntry(_book, _active);
-    final box = e == null
-        ? null
-        : _key(_book, e).currentContext?.findRenderObject();
-    return box is RenderBox && box.attached
-        ? box.localToGlobal(Offset.zero).dy
-        : null;
+  /// The first block of an entry.
+  int _startOf(String id) {
+    final i = _blocks.indexWhere((b) => b.entry.id == id);
+    // the first entry starts with the title of the book
+    return i < 0 ? 0 : i;
+  }
+
+  /// The last block that starts above [line], and where, in the page.
+  (int, double)? _blockAt(double line) {
+    final view = _view.currentContext?.findRenderObject();
+    if (view is! RenderBox || !view.attached) return null;
+    (int, double)? found;
+    for (final (key, below) in [(_above, false), (_below, true)]) {
+      final list = key.currentContext?.findRenderObject();
+      if (list is! RenderSliverMultiBoxAdaptor) continue;
+      for (var c = list.firstChild; c != null; c = list.childAfter(c)) {
+        final i = list.indexOf(c);
+        final y = c.localToGlobal(Offset.zero, ancestor: view).dy;
+        if (y <= line && (found == null || y > found.$2)) {
+          found = (below ? _anchor + i : _anchor - 1 - i, y);
+        }
+      }
+    }
+    return found;
+  }
+
+  /// Puts a block at [y] of the page.
+  void _place(int block, [double y = 0]) {
+    _anchor = block;
+    if (_scroll.hasClients) _scroll.jumpTo(-y);
   }
 
   /// Newer docs arrived: shows them without moving the entry being read.
   void _onNewDocs() {
-    final before = _scroll.hasClients && _scroll.offset > 0
-        ? _activeTop()
-        : null;
+    final at = _scroll.hasClients ? _blockAt(_readingLine) : null;
+    final old = at == null ? null : _blocks[at.$1].entry.id;
+    final inside = old == null ? 0 : at!.$1 - _startOf(old);
     setState(() {
-      if (findEntry(_book, _active) == null) _active = _book.entries.first.id;
+      _blocks = _blocksOf(_book);
+      if (findEntry(_book, _active.value) == null) {
+        _active.value = _book.entries.first.id;
+      }
       if (_search.text.isNotEmpty) {
         _hits = DocsIndex.instance.search(_search.text);
       }
-    });
-    if (before == null) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final after = mounted ? _activeTop() : null;
-      if (after == null || after == before || !_scroll.hasClients) return;
-      final p = _scroll.position;
-      p.jumpTo(
-        (p.pixels + after - before).clamp(p.minScrollExtent, p.maxScrollExtent),
-      );
+      if (old == null || findEntry(_book, old) == null) {
+        _place(0);
+      } else {
+        final start = _startOf(old);
+        final size = _blocks.where((b) => b.entry.id == old).length;
+        _place(start + inside.clamp(0, size - 1), at!.$2);
+      }
     });
   }
 
@@ -290,10 +318,10 @@ class _DocsPageState extends State<DocsPage> {
     _urlTimer?.cancel();
     _urlTimer = Timer(const Duration(milliseconds: 250), () {
       if (!mounted) return;
-      final atTop = _scroll.hasClients && _scroll.offset < 40;
-      final entry = (atTop && _active == _book.entries.first.id)
+      final atTop = _scroll.hasClients && _scroll.position.extentBefore < 40;
+      final entry = (atTop && _active.value == _book.entries.first.id)
           ? null
-          : _active;
+          : _active.value;
       SystemNavigator.routeInformationUpdated(
         uri: Uri.parse(docsPath(_book.id, entry)),
         replace: true,
@@ -340,35 +368,25 @@ class _DocsPageState extends State<DocsPage> {
     if (b.id == _book.id) return;
     setState(() {
       _book = b;
-      _active = b.entries.first.id;
+      _blocks = _blocksOf(b);
+      _active.value = b.entries.first.id;
+      _place(0);
     });
-    if (_scroll.hasClients) _scroll.jumpTo(0);
     _syncUrl();
   }
 
-  void _scrollTo(DocBook b, DocEntry e, {bool animate = true}) {
-    final ctx = _key(b, e).currentContext;
-    if (ctx == null) return;
-    Scrollable.ensureVisible(
-      ctx,
-      duration: animate ? const Duration(milliseconds: 450) : Duration.zero,
-      curve: Curves.easeOutCubic,
-      alignment: 0,
-    );
-  }
-
   void _jump(DocBook b, DocEntry e) {
-    final other = b.id != _book.id;
     setState(() {
-      _book = b;
-      _active = e.id;
+      if (b.id != _book.id) {
+        _book = b;
+        _blocks = _blocksOf(b);
+      }
+      _active.value = e.id;
+      _place(_startOf(e.id));
     });
     if (_scaffold.currentState?.isDrawerOpen ?? false) {
       _scaffold.currentState!.closeDrawer();
     }
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _scrollTo(b, e, animate: !other),
-    );
     _syncUrl();
   }
 
@@ -384,23 +402,22 @@ class _DocsPageState extends State<DocsPage> {
     if (e != null) _jump(b, e);
   }
 
+  /// An entry is the one being read when its title is above this.
+  static const _readingLine = 86.0;
+
+  /// Once for each frame, after its layout.
   void _updateActive() {
-    String? cur;
-    for (final e in _book.entries) {
-      final ctx = _key(_book, e).currentContext;
-      final box = ctx?.findRenderObject();
-      if (box is! RenderBox || !box.attached) continue;
-      if (box.localToGlobal(Offset.zero).dy <= 150) {
-        cur = e.id;
-      } else {
-        break;
-      }
-    }
-    cur ??= _book.entries.first.id;
-    if (cur != _active) {
-      setState(() => _active = cur!);
+    if (_updating) return;
+    _updating = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _updating = false;
+      if (!mounted) return;
+      final at = _blockAt(_readingLine);
+      final id = at == null ? null : _blocks[at.$1].entry.id;
+      if (id == null || id == _active.value) return;
+      _active.value = id;
       _syncUrl();
-    }
+    });
   }
 
   // ── pieces ─────────────────────────────────────────────────
@@ -540,18 +557,23 @@ class _DocsPageState extends State<DocsPage> {
   }
 
   Widget _toc() {
-    return ListView(
+    final book = _book;
+    return ListView.builder(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      children: [
-        for (var i = 0; i < _book.entries.length; i++)
-          _SideItem(
+      itemCount: book.entries.length,
+      itemBuilder: (_, i) {
+        final e = book.entries[i];
+        return ValueListenableBuilder(
+          valueListenable: _active,
+          builder: (_, active, _) => _SideItem(
             leading: (i + 1).toString().padLeft(2, '0'),
-            title: _book.entries[i].title,
-            active: _book.entries[i].id == _active,
-            color: _book.color,
-            onTap: () => _jump(_book, _book.entries[i]),
+            title: e.title,
+            active: e.id == active,
+            color: book.color,
+            onTap: () => _jump(book, e),
           ),
-      ],
+        );
+      },
     );
   }
 
@@ -590,53 +612,83 @@ class _DocsPageState extends State<DocsPage> {
   }
 
   Widget _content(bool wide) {
-    final b = _book;
+    final padding = EdgeInsets.symmetric(horizontal: wide ? 56 : 20);
+    Widget block(int i) => Center(
+      key: ValueKey((_book.id, i)),
+      heightFactor: 1,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 900),
+        child: Padding(
+          padding: padding,
+          child: SizedBox(width: double.infinity, child: _blocks[i].build()),
+        ),
+      ),
+    );
     return NotificationListener<ScrollNotification>(
-      onNotification: (_) {
-        _updateActive();
+      onNotification: (n) {
+        if (n.depth == 0) _updateActive(); // not the ones of the code
         return false;
       },
-      child: SingleChildScrollView(
-        controller: _scroll,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 900),
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: wide ? 56 : 20,
-                vertical: 48,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  CTitle(
-                    text: b.name,
-                    color: b.color,
-                    color2: b.color2,
-                    fontSize: 48,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  const SizedBox(height: 8),
-                  CDescription(text: b.subtitle),
-                  const SizedBox(height: 56),
-                  for (var i = 0; i < b.entries.length; i++)
-                    _EntryView(
-                      key: _key(b, b.entries[i]),
-                      number: i + 1,
-                      entry: b.entries[i],
-                      book: b,
-                      onRef: _openRef,
-                      onCopyLink: () => _copyLink(b, b.entries[i]),
-                    ),
-                  VersionText(text: (v) => 'Carla ecosystem, $v', size: 14),
-                ],
-              ),
+      child: SelectionArea(
+        child: CustomScrollView(
+          key: _view,
+          controller: _scroll,
+          center: _below,
+          slivers: [
+            SliverList.builder(
+              key: _above,
+              itemCount: _anchor,
+              itemBuilder: (_, i) => block(_anchor - 1 - i),
             ),
-          ),
+            SliverList.builder(
+              key: _below,
+              itemCount: _blocks.length - _anchor,
+              itemBuilder: (_, i) => block(_anchor + i),
+            ),
+          ],
         ),
       ),
     );
   }
+
+  List<_Block> _blocksOf(DocBook b) => [
+    _Block(
+      b.entries.first,
+      () => Padding(
+        padding: const EdgeInsets.only(top: 48, bottom: 56),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CTitle(
+              text: b.name,
+              color: b.color,
+              color2: b.color2,
+              fontSize: 48,
+              fontWeight: FontWeight.bold,
+            ),
+            const SizedBox(height: 8),
+            CDescription(text: b.subtitle),
+          ],
+        ),
+      ),
+    ),
+    for (final (i, e) in b.entries.indexed)
+      for (final build in _EntryBlocks(
+        number: i + 1,
+        entry: e,
+        book: b,
+        onRef: _openRef,
+        onCopyLink: () => _copyLink(b, e),
+      ).all())
+        _Block(e, build),
+    _Block(
+      b.entries.last,
+      () => Padding(
+        padding: const EdgeInsets.only(bottom: 48),
+        child: VersionText(text: (v) => 'Carla ecosystem, $v', size: 14),
+      ),
+    ),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -667,17 +719,17 @@ class _DocsPageState extends State<DocsPage> {
                 child: Row(
                   children: [
                     if (wide)
-                      Container(
+                      SizedBox(
                         width: 320,
-                        decoration: BoxDecoration(
+                        child: Material(
                           color: panelColor,
-                          border: Border(
+                          shape: Border(
                             right: BorderSide(
                               color: Colors.white.withValues(alpha: .08),
                             ),
                           ),
+                          child: _sidebar(),
                         ),
-                        child: _sidebar(),
                       ),
                     Expanded(child: _content(wide)),
                   ],
@@ -694,15 +746,21 @@ class _DocsPageState extends State<DocsPage> {
 // ─────────────────────────────────────────────────────────────
 // Entry rendering
 // ─────────────────────────────────────────────────────────────
-class _EntryView extends StatelessWidget {
+/// A piece of the page: a title, a paragraph, a code...
+class _Block {
+  final DocEntry entry;
+  final Widget Function() build;
+  const _Block(this.entry, this.build);
+}
+
+class _EntryBlocks {
   final int number;
   final DocEntry entry;
   final DocBook book;
   final void Function(String target) onRef;
   final VoidCallback onCopyLink;
 
-  const _EntryView({
-    super.key,
+  const _EntryBlocks({
     required this.number,
     required this.entry,
     required this.book,
@@ -738,127 +796,145 @@ class _EntryView extends StatelessWidget {
     ),
   );
 
-  @override
-  Widget build(BuildContext context) {
+  List<Widget Function()> all() {
     final accent = book.color2 ?? book.color;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 72),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            number.toString().padLeft(2, '0'),
-            style: GoogleFonts.jetBrainsMono(color: accent, fontSize: 13),
-          ),
-          Row(
-            children: [
-              Flexible(
-                child: CTitle(
-                  text: entry.title,
+    List<Widget Function()> prose(String text) => [
+      if (text.isNotEmpty)
+        for (final w in DocText(
+          text: text,
+          accent: accent,
+          onLink: onRef,
+        ).blocks())
+          () => w,
+    ];
+    return [
+      () => _title(accent),
+      if (entry.why.isNotEmpty) () => _why(accent),
+      ...prose(entry.explanation1),
+      if (entry.example != null)
+        () => Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: _code(entry.example!),
+        ),
+      ...prose(entry.explanation2),
+      if (entry.examples.isNotEmpty) () => _label('More examples', accent),
+      for (final e in entry.examples)
+        () => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Text(
+                e.title,
+                style: GoogleFonts.poppins(
                   color: softWhite,
-                  fontSize: 34,
-                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-              IconButton(
-                tooltip: 'Copy link',
-                onPressed: onCopyLink,
-                icon: Icon(Icons.link, size: 20, color: accent),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          if (entry.why.isNotEmpty)
-            Container(
-              margin: const EdgeInsets.only(bottom: 18),
-              padding: const EdgeInsets.fromLTRB(18, 4, 18, 8),
-              decoration: BoxDecoration(
-                color: accent.withValues(alpha: .08),
-                border: Border(left: BorderSide(color: accent, width: 3)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _label('Why', accent),
-                  DocText(
-                    text: entry.why,
-                    accent: accent,
-                    onLink: onRef,
-                    size: 15,
-                  ),
-                ],
-              ),
             ),
-          if (entry.explanation1.isNotEmpty)
-            DocText(text: entry.explanation1, accent: accent, onLink: onRef),
-          if (entry.example != null) ...[
-            const SizedBox(height: 6),
-            _code(entry.example!),
+            _code(e),
           ],
-          if (entry.explanation2.isNotEmpty)
-            DocText(text: entry.explanation2, accent: accent, onLink: onRef),
-          if (entry.examples.isNotEmpty) ...[
-            _label('More examples', accent),
-            for (final e in entry.examples) ...[
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: Text(
-                  e.title,
-                  style: GoogleFonts.poppins(
-                    color: softWhite,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              _code(e),
-            ],
-          ],
-          if (entry.footer.isNotEmpty)
-            Container(
-              margin: const EdgeInsets.only(top: 6),
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.white.withValues(alpha: .1)),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 3),
-                    child: Icon(Icons.info_outline, size: 16, color: accent),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: DocText(
-                      text: entry.footer,
-                      accent: accent,
-                      onLink: onRef,
-                      size: 13,
-                      italic: true,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          if (entry.references.isNotEmpty) ...[
-            _label('References', accent),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final r in entry.references)
-                  _RefChip(raw: r, color: accent, onRef: onRef),
-              ],
-            ),
-          ],
-          const SizedBox(height: 40),
-          Divider(height: 1, color: Colors.white.withValues(alpha: .08)),
-        ],
+        ),
+      if (entry.footer.isNotEmpty) () => _footer(accent),
+      if (entry.references.isNotEmpty) () => _references(accent),
+      () => Padding(
+        padding: const EdgeInsets.only(top: 40, bottom: 72),
+        child: Divider(height: 1, color: Colors.white.withValues(alpha: .08)),
       ),
-    );
+    ];
   }
+
+  Widget _title(Color accent) => Padding(
+    padding: const EdgeInsets.only(bottom: 18),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          number.toString().padLeft(2, '0'),
+          style: GoogleFonts.jetBrainsMono(color: accent, fontSize: 13),
+        ),
+        Row(
+          children: [
+            Flexible(
+              child: CTitle(
+                text: entry.title,
+                color: softWhite,
+                fontSize: 34,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            IconButton(
+              tooltip: 'Copy link',
+              onPressed: onCopyLink,
+              icon: Icon(Icons.link, size: 20, color: accent),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+
+  Widget _why(Color accent) => Container(
+    margin: const EdgeInsets.only(bottom: 18),
+    padding: const EdgeInsets.fromLTRB(18, 4, 18, 8),
+    decoration: BoxDecoration(
+      color: accent.withValues(alpha: .08),
+      border: Border(left: BorderSide(color: accent, width: 3)),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _label('Why', accent),
+        DocText(text: entry.why, accent: accent, onLink: onRef, size: 15),
+      ],
+    ),
+  );
+
+  Widget _footer(Color accent) => Container(
+    margin: const EdgeInsets.only(top: 6),
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(color: Colors.white.withValues(alpha: .1)),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 3),
+          child: Icon(Icons.info_outline, size: 16, color: accent),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: DocText(
+            text: entry.footer,
+            accent: accent,
+            onLink: onRef,
+            size: 13,
+            italic: true,
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _references(Color accent) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _label('References', accent),
+      SelectionContainer.disabled(
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final r in entry.references)
+              _RefChip(raw: r, color: accent, onRef: onRef),
+          ],
+        ),
+      ),
+    ],
+  );
 }
 
 class _RefChip extends StatelessWidget {
@@ -873,8 +949,8 @@ class _RefChip extends StatelessWidget {
     final label = i < 0 ? raw : raw.substring(0, i);
     final target = i < 0 ? null : raw.substring(i + 1);
     final link = target != null;
-    return InkWell(
-      borderRadius: BorderRadius.circular(8),
+    return Pressable(
+      radius: 8,
       onTap: link ? () => onRef(target) : null,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
@@ -947,8 +1023,8 @@ class _MiniChip extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => InkWell(
-    borderRadius: BorderRadius.circular(8),
+  Widget build(BuildContext context) => Pressable(
+    radius: 8,
     onTap: onTap,
     child: AnimatedContainer(
       duration: const Duration(milliseconds: 150),
@@ -993,7 +1069,7 @@ class _SideItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return Pressable(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),

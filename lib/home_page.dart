@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'base_widgets.dart';
@@ -30,8 +32,63 @@ class _HomePageState extends State<HomePage> {
       name: GlobalKey(),
   };
 
+  /// How many sections exist. The first screen doesn't wait for the others:
+  /// they come after it, one at a time, so that no frame is long.
+  int _shown = 1;
+  Timer? _next;
+
+  late final _sections = <Widget>[
+    const HeroSection(),
+    _section('Language', _carla),
+    _section('Benchmarks', const BenchmarksSection()),
+    _section('Targets', const TargetsSection()),
+    _section('Tools', _morgana),
+    _runa,
+    _eva,
+    _sake,
+    _section(
+      'Community',
+      const PageSection(
+        topBorder: true,
+        glow: discordBlurple,
+        glowAlign: Alignment.bottomRight,
+        child: DiscordCard(),
+      ),
+    ),
+    PageSection(
+      topBorder: true,
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: VersionText(
+          text: (v) =>
+              'Carla $v. Every example of this site is '
+              'compiled and compared with the output that you see.',
+          size: 14,
+        ),
+      ),
+    ),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _showNext();
+  }
+
+  void _showNext() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _shown >= _sections.length) return;
+      // a pause, for the touches and the scroll
+      _next = Timer(const Duration(milliseconds: 24), () {
+        setState(() => _shown++);
+        _showNext();
+      });
+    });
+  }
+
   @override
   void dispose() {
+    _next?.cancel();
     _scroll.dispose();
     super.dispose();
   }
@@ -43,6 +100,14 @@ class _HomePageState extends State<HomePage> {
   );
 
   void _to(GlobalKey k) {
+    if (k.currentContext == null) {
+      _next?.cancel();
+      setState(() => _shown = _sections.length);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (k.currentContext != null) _to(k);
+      });
+      return;
+    }
     final c = k.currentContext;
     if (c != null) {
       Scrollable.ensureVisible(
@@ -62,41 +127,16 @@ class _HomePageState extends State<HomePage> {
       backgroundColor: Colors.black,
       body: Stack(
         children: [
-          SingleChildScrollView(
-            controller: _scroll,
-            child: Column(
-              children: [
-                const SizedBox(height: 68), // room for the fixed header
-                const HeroSection(),
-                _section('Language', _carla),
-                _section('Benchmarks', const BenchmarksSection()),
-                _section('Targets', const TargetsSection()),
-                _section('Tools', _morgana),
-                _runa,
-                _eva,
-                _sake,
-                _section(
-                  'Community',
-                  const PageSection(
-                    topBorder: true,
-                    glow: discordBlurple,
-                    glowAlign: Alignment.bottomRight,
-                    child: DiscordCard(),
-                  ),
-                ),
-                PageSection(
-                  topBorder: true,
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: VersionText(
-                      text: (v) =>
-                          'Carla $v. Every example of this site is '
-                          'compiled and compared with the output that you see.',
-                      size: 14,
-                    ),
-                  ),
-                ),
-              ],
+          SelectionArea(
+            child: SingleChildScrollView(
+              controller: _scroll,
+              child: Column(
+                children: [
+                  const SizedBox(height: 68), // room for the fixed header
+                  for (final s in _sections.take(_shown))
+                    RepaintBoundary(child: s),
+                ],
+              ),
             ),
           ),
           Positioned(

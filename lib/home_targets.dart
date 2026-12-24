@@ -6,6 +6,7 @@ import 'code_view.dart';
 import 'docs_page.dart' show openDocs;
 import 'docs_syntax.dart';
 import 'links.dart';
+import 'pressable.dart';
 import 'site_widgets.dart' show DocsButton;
 import 'theme.dart';
 
@@ -200,7 +201,7 @@ class _TargetsSectionState extends State<TargetsSection> {
                 onTap: () =>
                     openDocs(context, 'morgana', entryId: 'microcontrollers'),
               ),
-              InkWell(
+              Pressable(
                 onTap: () => openUrl(chipCreditsUrl),
                 child: const CDescription(
                   text:
@@ -242,7 +243,7 @@ class _TileState extends State<_Tile> {
       button: true,
       selected: widget.selected,
       label: t.name,
-      child: InkWell(
+      child: Pressable(
         onTap: widget.onTap,
         onHover: (h) => setState(() => _hover = h),
         child: Stack(

@@ -12,6 +12,7 @@ import 'package:docs/home_benchmarks.dart';
 import 'package:docs/home_examples.dart';
 import 'package:docs/home_page.dart';
 import 'package:docs/links.dart';
+import 'package:docs/pressable.dart';
 import 'package:docs/site_widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -24,6 +25,14 @@ String _source(String id) => File('assets/docs/$id.md').readAsStringSync();
 /// The kind of the first token of [code] with this [text].
 Tok? _kind(LangSyntax lang, String code, String text) =>
     lang.tokens(code).firstWhere((t) => t.$2 == text).$1;
+
+/// The home page with all its sections, that come one at a time.
+Future<void> _pumpHome(WidgetTester t) async {
+  await t.pumpWidget(const MaterialApp(home: HomePage()));
+  for (var i = 0; i < 12; i++) {
+    await t.pump(const Duration(milliseconds: 30));
+  }
+}
 
 void main() {
   final books = {
@@ -216,8 +225,7 @@ void main() {
       FlutterError.onError = (d) => '${d.exception}'.contains('overflowed')
           ? overflows.add('$d')
           : null; // the fonts don't load in a test
-      await t.pumpWidget(const MaterialApp(home: HomePage()));
-      await t.pump();
+      await _pumpHome(t);
       final shown = <String, int>{};
       for (final (protocol, server) in [
         ('HTTP/2 + TLS', '615,445 requests/s with 14 MB'),
@@ -257,7 +265,7 @@ void main() {
     FlutterError.onError = (_) {}; // the fonts don't load in a test
     final before = carlaVersion.value;
     addTearDown(() => carlaVersion.value = before);
-    await t.pumpWidget(const MaterialApp(home: HomePage()));
+    await _pumpHome(t);
     carlaVersion.value = '27.0 (alpha)';
     await t.pump();
     FlutterError.onError = old;
@@ -299,5 +307,113 @@ void main() {
     expect(shown, greaterThan(0));
     expect(y, inInclusiveRange(0, 900));
     expect(after, closeTo(y, 1));
+  });
+
+  testWidgets('the docs build only what shows, and jump to any entry', (
+    t,
+  ) async {
+    GoogleFonts.config.allowRuntimeFetching = false;
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final old = FlutterError.onError;
+    final errors = <String>[];
+    FlutterError.onError = (d) {
+      final e = '${d.exception}'; // the fonts don't load in a test
+      if (!e.contains('google_fonts') && !e.contains('GoogleFonts')) {
+        errors.add(e);
+      }
+    };
+    final book = bookById('carla');
+    final before = book.entries;
+    addTearDown(() => book.entries = before);
+    final entries = book.entries = books['carla']!;
+    await t.pumpWidget(const MaterialApp(home: DocsPage(bookId: 'carla')));
+    await t.pump();
+    final codes = find.byType(CodeView).evaluate().length;
+    final tops = <double>[];
+    for (final e in [entries[20], entries[3], entries.last]) {
+      await t.tap(find.byIcon(Icons.menu));
+      await t.pumpAndSettle();
+      final item = find.descendant(
+        of: find.byType(Drawer),
+        matching: find.text(e.title),
+      );
+      await t.scrollUntilVisible(
+        item,
+        e == entries[3] ? -200 : 200,
+        scrollable: find
+            .descendant(
+              of: find.descendant(
+                of: find.byType(Drawer),
+                matching: find.byType(ListView),
+              ),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await t.pumpAndSettle();
+      await t.tap(item);
+      await t.pumpAndSettle();
+      tops.add(t.getTopLeft(find.text(e.title)).dy);
+    }
+    // back over what was never built
+    for (var i = 0; i < 5; i++) {
+      await t.drag(find.byType(CustomScrollView), const Offset(0, 500));
+      await t.pump();
+    }
+    final moved = find.text(entries.last.title).evaluate().isEmpty;
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 1));
+    FlutterError.onError = old;
+    expect(errors, isEmpty);
+    expect(codes, lessThan(5));
+    for (final y in tops) {
+      expect(y, inInclusiveRange(64, 130)); // right under the bar
+    }
+    expect(moved, isTrue);
+  });
+
+  testWidgets('a button in a list lights up in the frame of the touch', (
+    t,
+  ) async {
+    var taps = 0;
+    await t.pumpWidget(
+      MaterialApp(
+        home: ListView(
+          children: [
+            Pressable(
+              onTap: () => taps++,
+              child: const SizedBox(height: 50, child: Text('Tap')),
+            ),
+            const SizedBox(height: 2000),
+          ],
+        ),
+      ),
+    );
+    double light() {
+      final box = t
+          .widgetList<DecoratedBox>(
+            find.descendant(
+              of: find.byType(Pressable),
+              matching: find.byType(DecoratedBox),
+            ),
+          )
+          .firstWhere((d) => d.position == DecorationPosition.foreground);
+      return (box.decoration as BoxDecoration).color!.a;
+    }
+
+    expect(light(), 0);
+    final touch = await t.startGesture(t.getCenter(find.text('Tap')));
+    await t.pump();
+    expect(light(), greaterThan(.1));
+    await touch.moveBy(const Offset(0, -40)); // it was a scroll
+    await touch.up();
+    await t.pumpAndSettle();
+    expect(light(), 0);
+    expect(taps, 0);
+    await t.tap(find.text('Tap'));
+    await t.pumpAndSettle();
+    expect(taps, 1);
   });
 }

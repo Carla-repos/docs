@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'base_widgets.dart';
 import 'docs_syntax.dart';
 import 'docs_text.dart';
+import 'pressable.dart';
 import 'theme.dart';
 
 // ─────────────────────────────────────────────────────────────
@@ -80,11 +81,24 @@ class CodeView extends StatefulWidget {
 
 class _CodeViewState extends State<CodeView> {
   bool _copied = false;
+  late List<TextSpan> _spans = widget.lang.highlight(widget.code);
+
+  @override
+  void didUpdateWidget(CodeView old) {
+    super.didUpdateWidget(old);
+    if (old.code != widget.code || old.lang != widget.lang) {
+      _spans = widget.lang.highlight(widget.code);
+    }
+  }
 
   Future<void> _copy() async {
-    await Clipboard.setData(ClipboardData(text: fullProgram(widget.code)));
-    if (!mounted) return;
-    setState(() => _copied = true);
+    setState(() => _copied = true); // the answer to the touch comes first
+    try {
+      await Clipboard.setData(ClipboardData(text: fullProgram(widget.code)));
+    } catch (_) {
+      if (mounted) setState(() => _copied = false);
+      return;
+    }
     await Future.delayed(const Duration(seconds: 2));
     if (mounted) setState(() => _copied = false);
   }
@@ -100,62 +114,71 @@ class _CodeViewState extends State<CodeView> {
     );
 
     return Container(
-      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: panelColor,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: accent.withValues(alpha: .4)),
-        boxShadow: [
-          BoxShadow(color: accent.withValues(alpha: .14), blurRadius: 40),
-        ],
+        // too expensive for a phone to draw while it scrolls
+        boxShadow: isWide(context)
+            ? [BoxShadow(color: accent.withValues(alpha: .14), blurRadius: 40)]
+            : null,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
-            color: accent.withValues(alpha: .1),
-            child: Row(
-              children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: accent,
-                    shape: BoxShape.circle,
-                  ),
+          SelectionContainer.disabled(
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: .1),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(13),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    widget.fileName ?? 'example.${widget.lang.ext}',
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.jetBrainsMono(
-                      fontSize: 12,
-                      color: const Color(0xFF9A9AA8),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: accent,
+                      shape: BoxShape.circle,
                     ),
                   ),
-                ),
-                TextButton.icon(
-                  onPressed: _copy,
-                  style: TextButton.styleFrom(
-                    foregroundColor: _copied ? accent : const Color(0xFF9A9AA8),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      widget.fileName ?? 'example.${widget.lang.ext}',
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.jetBrainsMono(
+                        fontSize: 12,
+                        color: const Color(0xFF9A9AA8),
+                      ),
+                    ),
                   ),
-                  icon: Icon(
-                    _copied ? Icons.check : Icons.copy_rounded,
-                    size: 16,
+                  TextButton.icon(
+                    onPressed: _copy,
+                    style: TextButton.styleFrom(
+                      foregroundColor: _copied
+                          ? accent
+                          : const Color(0xFF9A9AA8),
+                    ),
+                    icon: Icon(
+                      _copied ? Icons.check : Icons.copy_rounded,
+                      size: 16,
+                    ),
+                    label: Text(
+                      _copied
+                          ? 'Copied'
+                          : widget.code.contains(_inMain)
+                          ? 'Copy program'
+                          : 'Copy',
+                      style: GoogleFonts.poppins(fontSize: 12),
+                    ),
                   ),
-                  label: Text(
-                    _copied
-                        ? 'Copied'
-                        : widget.code.contains(_inMain)
-                        ? 'Copy program'
-                        : 'Copy',
-                    style: GoogleFonts.poppins(fontSize: 12),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           Padding(
@@ -165,17 +188,16 @@ class _CodeViewState extends State<CodeView> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    List.generate(lines.length, (i) => '${i + 1}').join('\n'),
-                    textAlign: TextAlign.right,
-                    style: mono.copyWith(color: const Color(0xFF4A4A55)),
+                  SelectionContainer.disabled(
+                    child: Text(
+                      List.generate(lines.length, (i) => '${i + 1}').join('\n'),
+                      textAlign: TextAlign.right,
+                      style: mono.copyWith(color: const Color(0xFF4A4A55)),
+                    ),
                   ),
                   const SizedBox(width: 18),
-                  SelectableText.rich(
-                    TextSpan(
-                      style: mono,
-                      children: widget.lang.highlight(widget.code),
-                    ),
+                  SelectableArea(
+                    child: Text.rich(TextSpan(style: mono, children: _spans)),
                   ),
                 ],
               ),
@@ -198,9 +220,7 @@ class _Output extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
     decoration: BoxDecoration(
       color: Colors.black.withValues(alpha: .45),
-      border: Border(
-        top: BorderSide(color: Colors.white.withValues(alpha: .08)),
-      ),
+      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(13)),
     ),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -216,12 +236,14 @@ class _Output extends StatelessWidget {
         Expanded(
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            child: SelectableText(
-              text,
-              style: GoogleFonts.jetBrainsMono(
-                fontSize: 13,
-                height: 1.6,
-                color: softWhite,
+            child: SelectableArea(
+              child: Text(
+                text,
+                style: GoogleFonts.jetBrainsMono(
+                  fontSize: 13,
+                  height: 1.6,
+                  color: softWhite,
+                ),
               ),
             ),
           ),
@@ -247,28 +269,25 @@ class Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-          decoration: BoxDecoration(
-            color: selected ? color.withValues(alpha: .18) : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: selected ? color : Colors.white.withValues(alpha: .14),
-            ),
+    return Pressable(
+      radius: 10,
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+        decoration: BoxDecoration(
+          color: selected ? color.withValues(alpha: .18) : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: selected ? color : Colors.white.withValues(alpha: .14),
           ),
-          child: Text(
-            label,
-            style: GoogleFonts.josefinSans(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: selected ? color : mutedColor,
-            ),
+        ),
+        child: Text(
+          label,
+          style: GoogleFonts.josefinSans(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: selected ? color : mutedColor,
           ),
         ),
       ),
@@ -304,7 +323,7 @@ class _CodeExamplesState extends State<CodeExamples> {
     return Semantics(
       selected: selected,
       button: true,
-      child: InkWell(
+      child: Pressable(
         onTap: select,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),

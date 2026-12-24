@@ -30,3 +30,15 @@ Every example runs for real. After a change:
 python3 tool/check_docs.py    # runs the examples and compares their output
 flutter test
 ```
+
+On a phone (less than 900 px), an address of the docs opens `web/lite.js`, a plain HTML page of about 80 KB that reads the same `assets/docs/*.md` and never downloads Flutter. A change in the docs needs nothing else, but a change in the format goes in both `lib/docs_markdown.dart` and `web/lite.js`, and one in `lib/docs_syntax.dart` or `lib/docs_content.dart` needs:
+
+```shell
+UPDATE_LITE=1 flutter test test/lite_test.dart
+```
+
+To publish, build with WebAssembly. Browsers that can't run it get the JavaScript version, that comes in the same build:
+
+```shell
+fvm flutter build web --release --wasm
+```

@@ -73,7 +73,7 @@ class LangSyntax {
            if (r.hole != null) i: RegExp(r.hole!),
        };
 
-  TextStyle _styleFor(Tok t) => TextStyle(
+  TextStyle styleFor(Tok t) => TextStyle(
     color: switch (t) {
       Tok.comment => commentColor,
       Tok.operator || Tok.punct => palette[t] ?? _dim,
@@ -92,7 +92,7 @@ class LangSyntax {
   );
 
   TextSpan _token(int rule, String text) {
-    final style = _styleFor(rules[rule].tok);
+    final style = styleFor(rules[rule].tok);
     final hole = _holes[rule];
     if (hole == null) return TextSpan(text: text, style: style);
     final kids = <TextSpan>[];
@@ -100,7 +100,7 @@ class LangSyntax {
     for (final m in hole.allMatches(text)) {
       if (m.end == m.start) continue;
       kids.add(TextSpan(text: text.substring(last, m.start)));
-      kids.add(TextSpan(text: m.group(0), style: _styleFor(Tok.special)));
+      kids.add(TextSpan(text: m.group(0), style: styleFor(Tok.special)));
       last = m.end;
     }
     kids.add(TextSpan(text: text.substring(last)));

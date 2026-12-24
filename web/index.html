@@ -40,48 +40,85 @@
   <title>Carla & Morgana docs</title>
   <link rel="manifest" href="manifest.json">
 
-  <!-- What the first screen needs, asked for while Flutter still loads -->
-  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-  <link rel="preload" href="main.dart.js" as="script">
-  <link rel="preload" href="assets/assets/google_fonts/Poppins-Regular.ttf" as="fetch" crossorigin="anonymous">
-  <link rel="preload" href="assets/assets/google_fonts/Poppins-Medium.ttf" as="fetch" crossorigin="anonymous">
-  <link rel="preload" href="assets/assets/google_fonts/Poppins-SemiBold.ttf" as="fetch" crossorigin="anonymous">
-  <link rel="preload" href="assets/assets/google_fonts/Poppins-Bold.ttf" as="fetch" crossorigin="anonymous">
-  <link rel="preload" href="assets/assets/google_fonts/JosefinSans-SemiBold.ttf" as="fetch" crossorigin="anonymous">
-  <link rel="preload" href="assets/assets/google_fonts/JosefinSans-Bold.ttf" as="fetch" crossorigin="anonymous">
-  <link rel="preload" href="assets/assets/google_fonts/JetBrainsMono-Regular.ttf" as="fetch" crossorigin="anonymous">
+  <!-- A phone reads the docs in lite.js, a page of some KB, and never downloads
+       Flutter for them. Everything else is Flutter, and shows something of its
+       own while that arrives. -->
+  <script>
+    const phone = innerWidth < 900;
+    const add = (tag, o) => document.head.appendChild(Object.assign(document.createElement(tag), o));
+    const docs = /^\/docs\/(carla|stdlib|morgana|runa|eva|sake)(\/|$)/.exec(location.pathname);
+    const lite = phone && docs;
+    if (lite) {
+      window.LITE = { book: docs[1], md: fetch(`assets/assets/docs/${docs[1]}.md`) };
+      window.LITE.md.catch(() => {});
+      window.LITE.css = new Promise((done) =>
+        add('link', { rel: 'stylesheet', href: 'lite.css', onload: done, onerror: done }));
+      for (const src of ['lite_data.js', 'lite.js']) add('script', { src, async: false, defer: true });
+    } else {
+      add('link', { rel: 'preconnect', href: 'https://www.gstatic.com', crossOrigin: 'anonymous' });
+    }
+  </script>
 
   <!-- Shown at once, and removed when Flutter draws its first frame -->
   <style>
+    @font-face { font-family: Josefin; font-weight: 700; font-display: swap; src: url(assets/assets/google_fonts/JosefinSans-Bold.ttf); }
+    @font-face { font-family: Poppins; font-weight: 500; font-display: swap; src: url(assets/assets/google_fonts/Poppins-Medium.ttf); }
     html, body { margin: 0; background: #000; }
-    #splash {
-      position: fixed; inset: 0; z-index: 1; background: #000;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
-      transition: opacity .2s; pointer-events: none;
-    }
-    #splash i { width: 160px; height: 4px; border-radius: 2px; overflow: hidden; background: #ffffff1a; }
-    #splash i::after {
+    #splash, #hero { position: fixed; inset: 0; z-index: 1; background: #000; transition: opacity .2s; }
+    #splash { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; pointer-events: none; }
+    .load { display: block; width: 160px; height: 4px; border-radius: 2px; overflow: hidden; background: #ffffff1a; }
+    .load::after {
       content: ""; display: block; width: 40%; height: 100%; border-radius: 2px;
       background: linear-gradient(90deg, #9c27b0, #ff4081);
       animation: splash 1.1s ease-in-out infinite;
     }
     @keyframes splash { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+    #hero { overflow: auto; padding: 136px 24px 24px; color: #9a94a3; font: 500 18px/1.5 Poppins, system-ui, sans-serif; }
+    #hero h1, #hero h2 { margin: 0; font-family: Josefin, system-ui, sans-serif; font-weight: 700; line-height: 1; }
+    #hero h1 { font-size: 76px; width: max-content; color: transparent; background: linear-gradient(90deg, #9c27b0, #ff4081); -webkit-background-clip: text; background-clip: text; }
+    #hero h2 { margin-top: 18px; font-size: 28px; line-height: 40px; color: #fff; }
+    #hero p { margin: 14px 0 28px; }
+    #hero a { display: inline-block; margin: 0 8px 12px 0; padding: 10px 18px; border: 1px solid #ff4081b3; border-radius: 10px; color: #ff4081; font-size: 14px; text-decoration: none; }
+    #hero a:active { background: #ffffff29; }
+    #hero .load { position: fixed; top: 0; left: 0; width: 100%; height: 3px; }
   </style>
 </head>
 <body>
-  <div id="splash" role="status" aria-label="Loading">
-    <img src="assets/assets/brand/carla.webp" width="120" height="120" alt="Carla">
-    <i></i>
-  </div>
   <script>
+    const splash = document.createElement('div');
+    if (lite) {
+      // until lite.js fills the page
+      splash.innerHTML = '<i class="load" style="width:100%;height:3px"></i>';
+    } else if (phone && location.pathname === '/') {
+      splash.id = 'hero';
+      splash.innerHTML = `<i class="load"></i><h1>Carla</h1>
+        <h2>A systems language that hides nothing from you.</h2>
+        <p>Low level when you want it, comfortable when you need it. With its own backend, no libc and no LLVM in the way.</p>
+        <a href="/docs/carla/getting-started">Get started →</a><a href="/docs/carla">Read the docs →</a>`;
+    } else {
+      splash.id = 'splash';
+      splash.setAttribute('role', 'status');
+      splash.setAttribute('aria-label', 'Loading');
+      splash.innerHTML = '<img src="assets/assets/brand/carla.webp" width="120" height="120" alt="Carla"><i class="load"></i>';
+    }
+    document.body.append(splash);
     addEventListener('flutter-first-frame', () => {
-      const splash = document.getElementById('splash');
       splash.style.opacity = 0;
       setTimeout(() => splash.remove(), 250);
     }, { once: true });
   </script>
   <script>
-    {{flutter_bootstrap_js}}
+    if (!lite) {
+      {{flutter_js}}
+      {{flutter_build_config}}
+      const start = () => {
+        for (const f of ['Poppins-Regular', 'Poppins-Medium', 'Poppins-SemiBold', 'Poppins-Bold', 'JosefinSans-SemiBold', 'JosefinSans-Bold', 'JetBrainsMono-Regular'])
+          add('link', { rel: 'preload', as: 'fetch', crossOrigin: 'anonymous', href: `assets/assets/google_fonts/${f}.ttf` });
+        _flutter.loader.load();
+      };
+      // after the first paint, that must not wait for megabytes
+      requestAnimationFrame(() => setTimeout(start));
+    }
   </script>
 </body>
 </html>

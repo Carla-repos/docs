@@ -8,6 +8,7 @@ import 'docs_content.dart';
 import 'docs_page.dart';
 import 'download.dart';
 import 'links.dart';
+import 'pressable.dart';
 import 'theme.dart';
 
 class DocsLink {
@@ -30,34 +31,31 @@ class DocsButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: color.withValues(alpha: .7)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: Text(
-                  label,
-                  style: GoogleFonts.poppins(
-                    color: color,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
+    return Pressable(
+      radius: 10,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: color.withValues(alpha: .7)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                label,
+                style: GoogleFonts.poppins(
+                  color: color,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-              const SizedBox(width: 8),
-              Icon(Icons.arrow_forward_rounded, size: 16, color: color),
-            ],
-          ),
+            ),
+            const SizedBox(width: 8),
+            Icon(Icons.arrow_forward_rounded, size: 16, color: color),
+          ],
         ),
       ),
     );
@@ -78,25 +76,23 @@ class DownloadButton extends StatelessWidget {
         fontWeight: FontWeight.w600,
       ),
     );
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () => startDownload(context),
-        child: Container(
-          padding: EdgeInsets.symmetric(
-            horizontal: compact ? 18 : 30,
-            vertical: compact ? 8 : 12,
-          ),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [carlaPurple, carlaPink],
-            ),
-          ),
-          child: label,
+    return Pressable(
+      radius: 10,
+      onTap: () => startDownload(context),
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 18 : 30,
+          vertical: compact ? 8 : 12,
         ),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(10),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [carlaPurple, carlaPink],
+          ),
+        ),
+        child: label,
       ),
     );
   }
@@ -116,43 +112,47 @@ class SiteHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final wide = isWide(context);
+    final bar = Container(
+      height: 68,
+      padding: EdgeInsets.symmetric(horizontal: wide ? 56 : 16),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: wide ? .6 : .94),
+        border: Border(
+          bottom: BorderSide(color: Colors.white.withValues(alpha: .08)),
+        ),
+      ),
+      child: Row(
+        children: [
+          Pressable(
+            radius: 6,
+            onTap: onHome,
+            child: const CTitle(
+              text: 'Carla',
+              color: carlaPurple,
+              color2: carlaPink,
+              fontSize: 28,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const Spacer(),
+          if (wide) ...[
+            for (final (label, onTap) in links)
+              _NavLink(label: label, onTap: onTap),
+          ],
+          const _DocsMenu(),
+          const SizedBox(width: 12),
+          // a phone has the big one of the page
+          if (MediaQuery.sizeOf(context).width >= 480)
+            const DownloadButton(compact: true),
+        ],
+      ),
+    );
+    // a phone can't blur what is behind in every frame of a scroll
+    if (!wide) return bar;
     return ClipRect(
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-        child: Container(
-          height: 68,
-          padding: EdgeInsets.symmetric(horizontal: wide ? 56 : 16),
-          decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: .6),
-            border: Border(
-              bottom: BorderSide(color: Colors.white.withValues(alpha: .08)),
-            ),
-          ),
-          child: Row(
-            children: [
-              InkWell(
-                onTap: onHome,
-                child: const CTitle(
-                  text: 'Carla',
-                  color: carlaPurple,
-                  color2: carlaPink,
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const Spacer(),
-              if (wide) ...[
-                for (final (label, onTap) in links)
-                  _NavLink(label: label, onTap: onTap),
-              ],
-              const _DocsMenu(),
-              const SizedBox(width: 12),
-              // a phone has the big one of the page
-              if (MediaQuery.sizeOf(context).width >= 480)
-                const DownloadButton(compact: true),
-            ],
-          ),
-        ),
+        child: bar,
       ),
     );
   }
@@ -178,6 +178,9 @@ class _DocsMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     return PopupMenuButton<String>(
       tooltip: '',
+      popUpAnimationStyle: const AnimationStyle(
+        duration: Duration(milliseconds: 120),
+      ),
       color: const Color(0xFF111114),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
@@ -270,8 +273,8 @@ class DiscordCard extends StatelessWidget {
         Material(
           color: Colors.white,
           borderRadius: BorderRadius.circular(10),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(10),
+          child: Pressable(
+            radius: 10,
             onTap: () => openUrl(discordInvite),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
@@ -300,7 +303,7 @@ class DiscordCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        SelectableText(
+        Text(
           'discord.gg/Vwm9EWJpqV',
           style: GoogleFonts.jetBrainsMono(fontSize: 13, color: Colors.white70),
         ),

@@ -9,7 +9,7 @@ CustomTransitionPage<void> _fade(GoRouterState s, Widget child) =>
     CustomTransitionPage<void>(
       key: s.pageKey,
       child: child,
-      transitionDuration: const Duration(milliseconds: 350),
+      transitionDuration: const Duration(milliseconds: 140),
       transitionsBuilder: (_, anim, __, c) =>
           FadeTransition(opacity: anim, child: c),
     );

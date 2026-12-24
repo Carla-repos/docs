@@ -358,7 +358,7 @@ class NornCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        SelectableText(
+        Text(
           'github.com/devlucasfs/norn',
           style: GoogleFonts.jetBrainsMono(fontSize: 13, color: Colors.black54),
         ),

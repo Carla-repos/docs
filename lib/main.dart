@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -9,6 +11,13 @@ import 'docs_repository.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   usePathUrlStrategy();
+  // The menu of the browser needs an HTML element over the selectable text,
+  // moved in every frame of a scroll. A phone gets the menu of Flutter.
+  if (kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS)) {
+    BrowserContextMenu.disableContextMenu();
+  }
   loadCarlaVersion(); // nobody waits for it
   await _loadFonts();
   runApp(const CarlaApp());

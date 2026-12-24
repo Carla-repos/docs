@@ -12,9 +12,13 @@ class SearchHit {
 const _from = 'àáâãäåçèéêëìíîïñòóôõöùúûüý';
 const _to = 'aaaaaaceeeeiiiinooooouuuuy';
 
+final _accents = RegExp('[$_from]');
+
 String fold(String s) {
+  s = s.toLowerCase();
+  if (!s.contains(_accents)) return s;
   final b = StringBuffer();
-  for (final r in s.toLowerCase().runes) {
+  for (final r in s.runes) {
     final c = String.fromCharCode(r);
     final i = _from.indexOf(c);
     b.write(i >= 0 ? _to[i] : c);
@@ -131,7 +135,7 @@ class DocsIndex {
       if (acc.isEmpty) return const [];
     }
 
-    final out = <SearchHit>[];
+    final out = <(_Doc, double)>[];
     acc.forEach((id, score) {
       final d = _docs[id];
       final title = fold(d.entry.title);
@@ -141,9 +145,12 @@ class DocsIndex {
       } else if (title.contains(fq)) {
         s += 8;
       }
-      out.add(SearchHit(d.book, d.entry, s, _snippet(d, toks.first)));
+      out.add((d, s));
     });
-    out.sort((a, b) => b.score.compareTo(a.score));
-    return out.length > limit ? out.sublist(0, limit) : out;
+    out.sort((a, b) => b.$2.compareTo(a.$2));
+    return [
+      for (final (d, s) in out.take(limit))
+        SearchHit(d.book, d.entry, s, _snippet(d, toks.first)),
+    ];
   }
 }
