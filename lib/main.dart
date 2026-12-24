@@ -1,11 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'app_router.dart';
+import 'docs_repository.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   usePathUrlStrategy();
+  await _loadFonts();
   runApp(const CarlaApp());
+  // So that the docs are ready when somebody opens them.
+  DocsRepository.ensureLoaded();
+}
+
+/// The fonts of the first screen, so that the text doesn't change after it
+/// shows. They come with the site and web/index.html preloads them.
+Future<void> _loadFonts() async {
+  try {
+    await GoogleFonts.pendingFonts([
+      GoogleFonts.poppins(),
+      for (final w in [FontWeight.w500, FontWeight.w600, FontWeight.w700])
+        GoogleFonts.poppins(fontWeight: w),
+      for (final w in [FontWeight.w600, FontWeight.w700])
+        GoogleFonts.josefinSans(fontWeight: w),
+      GoogleFonts.jetBrainsMono(),
+    ]).timeout(const Duration(seconds: 2));
+  } catch (_) {} // a slow font must not hold the site
 }
 
 class CarlaApp extends StatelessWidget {

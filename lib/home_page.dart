@@ -1,845 +1,13 @@
-import 'package:docs/docs_syntax.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 
-import 'docs_page.dart';
+import 'base_widgets.dart';
+import 'home_benchmarks.dart';
+import 'home_examples.dart';
+import 'home_sections.dart';
+import 'home_targets.dart';
 import 'site_widgets.dart';
+import 'theme.dart';
 
-var version = "Alpha-26.0";
-
-// ─────────────────────────────────────────────────────────────
-// Brand colors
-// ─────────────────────────────────────────────────────────────
-const carlaPurple = Color(0xFF9C27B0);
-const carlaPink = Colors.pinkAccent; // Morgana's second color
-const nornWhite = Color(0xFFF5F5F5);
-const runaPurple = Color(0xFF7E57C2);
-const evaOrange = Color(0xFFFF9800);
-const sakeRed = Color(0xFFE53935);
-
-const softWhite = Color(0xffcfcfcf);
-const mutedColor = Color.fromARGB(255, 114, 114, 114);
-
-// ─────────────────────────────────────────────────────────────
-// Base widgets
-// ─────────────────────────────────────────────────────────────
-class CTitle extends StatelessWidget {
-  final String text;
-  final Color color;
-  final Color? color2;
-  final double fontSize;
-  final FontWeight fontWeight;
-  final TextAlign? textAlign;
-
-  const CTitle({
-    super.key,
-    required this.text,
-    required this.color,
-    this.color2,
-    this.fontSize = 36,
-    this.fontWeight = FontWeight.w600,
-    this.textAlign,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final style = GoogleFonts.josefinSans(
-      fontSize: fontSize,
-      fontWeight: fontWeight,
-      color: Colors.white,
-    );
-
-    if (color2 == null) {
-      return Text(
-        text,
-        textAlign: textAlign,
-        style: style.copyWith(color: color),
-      );
-    }
-
-    return ShaderMask(
-      blendMode: BlendMode.srcIn,
-      shaderCallback: (bounds) {
-        return LinearGradient(colors: [color, color2!]).createShader(bounds);
-      },
-      child: Text(text, textAlign: textAlign, style: style),
-    );
-  }
-}
-
-class CDescription extends StatelessWidget {
-  final String text;
-  final double? size; // was `int?` + `as double`, which throws on the VM
-  final Color? color;
-  const CDescription({super.key, required this.text, this.size, this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      text,
-      style: GoogleFonts.poppins(
-        color: color ?? mutedColor,
-        fontSize: size ?? 18,
-        fontWeight: FontWeight.w500,
-        height: 1.5,
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────
-// Layout helpers
-// ─────────────────────────────────────────────────────────────
-bool isWide(BuildContext context) => MediaQuery.sizeOf(context).width >= 900;
-
-EdgeInsets pagePadding(BuildContext context) {
-  final w = MediaQuery.sizeOf(context).width;
-  final horizontal = w >= 1300 ? 80.0 : (w >= 900 ? 56.0 : 24.0);
-  final vertical = w >= 900 ? 96.0 : 56.0;
-  return EdgeInsets.symmetric(horizontal: horizontal, vertical: vertical);
-}
-
-class PageSection extends StatelessWidget {
-  final Widget child;
-  final Color? glow;
-  final Alignment glowAlign;
-  final bool topBorder;
-
-  const PageSection({
-    super.key,
-    required this.child,
-    this.glow,
-    this.glowAlign = Alignment.topLeft,
-    this.topBorder = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        border: topBorder
-            ? Border(
-                top: BorderSide(color: Colors.white.withValues(alpha: .08)),
-              )
-            : null,
-        gradient: glow == null
-            ? null
-            : RadialGradient(
-                center: glowAlign,
-                radius: 1.1,
-                colors: [glow!.withValues(alpha: .14), Colors.transparent],
-              ),
-      ),
-      padding: pagePadding(context),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1200),
-          child: child,
-        ),
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────
-// Code view + "Code examples" component
-// ─────────────────────────────────────────────────────────────
-class CodeExample {
-  final LangSyntax lang;
-  final String title;
-  final String code;
-  final String? fileName;
-  final String? note;
-
-  const CodeExample({
-    required this.lang,
-    required this.title,
-    required this.code,
-    this.fileName,
-    this.note,
-  });
-}
-
-class CodeView extends StatefulWidget {
-  final String code;
-  final LangSyntax lang;
-  final String? fileName;
-
-  const CodeView({
-    super.key,
-    required this.code,
-    required this.lang,
-    this.fileName,
-  });
-
-  @override
-  State<CodeView> createState() => _CodeViewState();
-}
-
-class _CodeViewState extends State<CodeView> {
-  bool _copied = false;
-
-  Future<void> _copy() async {
-    await Clipboard.setData(ClipboardData(text: widget.code));
-    if (!mounted) return;
-    setState(() => _copied = true);
-    await Future.delayed(const Duration(seconds: 2));
-    if (mounted) setState(() => _copied = false);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = widget.lang.accent;
-    final lines = widget.code.split('\n');
-    final mono = GoogleFonts.jetBrainsMono(
-      fontSize: 13,
-      height: 1.6,
-      color: LangSyntax.plain,
-    );
-
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: const Color(0xFF0A0A0C),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: accent.withValues(alpha: .4)),
-        boxShadow: [
-          BoxShadow(color: accent.withValues(alpha: .14), blurRadius: 40),
-        ],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
-            color: accent.withValues(alpha: .1),
-            child: Row(
-              children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: accent,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    widget.fileName ?? 'example.${widget.lang.ext}',
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.jetBrainsMono(
-                      fontSize: 12,
-                      color: const Color(0xFF9A9AA8),
-                    ),
-                  ),
-                ),
-                TextButton.icon(
-                  onPressed: _copy,
-                  style: TextButton.styleFrom(
-                    foregroundColor: _copied ? accent : const Color(0xFF9A9AA8),
-                  ),
-                  icon: Icon(
-                    _copied ? Icons.check : Icons.copy_rounded,
-                    size: 16,
-                  ),
-                  label: Text(
-                    _copied ? 'Copied' : 'Copy',
-                    style: GoogleFonts.poppins(fontSize: 12),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(18),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    List.generate(lines.length, (i) => '${i + 1}').join('\n'),
-                    textAlign: TextAlign.right,
-                    style: mono.copyWith(color: const Color(0xFF4A4A55)),
-                  ),
-                  const SizedBox(width: 18),
-                  SelectableText.rich(
-                    TextSpan(
-                      style: mono,
-                      children: widget.lang.highlight(widget.code),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Pill extends StatelessWidget {
-  final String label;
-  final Color color;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _Pill({
-    required this.label,
-    required this.color,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-          decoration: BoxDecoration(
-            color: selected ? color.withValues(alpha: .18) : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: selected ? color : Colors.white.withValues(alpha: .14),
-            ),
-          ),
-          child: Text(
-            label,
-            style: GoogleFonts.josefinSans(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: selected ? color : mutedColor,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Pick a language, pick an example, read highlighted code.
-/// Add examples in [codeExamples] at the bottom of this file.
-class CodeExamples extends StatefulWidget {
-  final List<CodeExample> examples;
-  const CodeExamples({super.key, required this.examples});
-
-  @override
-  State<CodeExamples> createState() => _CodeExamplesState();
-}
-
-class _CodeExamplesState extends State<CodeExamples> {
-  late final List<LangSyntax> _langs;
-  late LangSyntax _lang;
-  int _index = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _langs = <LangSyntax>[];
-    for (final e in widget.examples) {
-      if (!_langs.contains(e.lang)) _langs.add(e.lang);
-    }
-    _lang = _langs.first;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final current = widget.examples.where((e) => e.lang == _lang).toList();
-    final example = current[_index.clamp(0, current.length - 1)];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final l in _langs)
-              _Pill(
-                label: l.label,
-                color: l.accent == carlaPurple && l == morganaSyntax
-                    ? carlaPink
-                    : l.accent,
-                selected: l == _lang,
-                onTap: () => setState(() {
-                  _lang = l;
-                  _index = 0;
-                }),
-              ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (var i = 0; i < current.length; i++)
-              _Pill(
-                label: current[i].title,
-                color: _lang.accent,
-                selected: i == _index,
-                onTap: () => setState(() => _index = i),
-              ),
-          ],
-        ),
-        const SizedBox(height: 18),
-        if (example.note != null) ...[
-          CDescription(text: example.note!, size: 14),
-          const SizedBox(height: 12),
-        ],
-        CodeView(
-          key: ValueKey(example),
-          code: example.code,
-          lang: example.lang,
-          fileName: example.fileName,
-        ),
-      ],
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────
-// Project sections
-// ─────────────────────────────────────────────────────────────
-class RoleTag extends StatelessWidget {
-  final String label;
-  final Color color;
-  const RoleTag({super.key, required this.label, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-      decoration: BoxDecoration(
-        border: Border.all(color: color.withValues(alpha: .6)),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        label,
-        style: GoogleFonts.poppins(
-          color: color,
-          fontSize: 13,
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-    );
-  }
-}
-
-class _PointRow extends StatelessWidget {
-  final String text;
-  final Color color;
-  const _PointRow({required this.text, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 6,
-            height: 6,
-            margin: const EdgeInsets.only(top: 9),
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              text,
-              style: GoogleFonts.poppins(
-                color: const Color(0xFFB4B4B4),
-                fontSize: 15,
-                height: 1.5,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _RepoPill extends StatelessWidget {
-  final String repo;
-  final Color color;
-  const _RepoPill({required this.repo, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(Icons.code, size: 18, color: color),
-        const SizedBox(width: 8),
-        SelectableText(
-          repo,
-          style: GoogleFonts.jetBrainsMono(fontSize: 13, color: mutedColor),
-        ),
-      ],
-    );
-  }
-}
-
-class ProjectSection extends StatelessWidget {
-  final String role;
-  final String name;
-  final String tagline;
-  final String description;
-  final List<String> points;
-  final String repo;
-  final Color color;
-  final Color? color2;
-  final CodeExample example;
-  final bool reversed;
-  final Widget? extra;
-  final Alignment glowAlign;
-  final List<DocsLink> docs;
-
-  const ProjectSection({
-    super.key,
-    required this.role,
-    required this.name,
-    required this.tagline,
-    required this.description,
-    required this.points,
-    required this.repo,
-    required this.color,
-    required this.example,
-    this.color2,
-    this.reversed = false,
-    this.extra,
-    this.glowAlign = Alignment.topLeft,
-    this.docs = const [],
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        RoleTag(label: role, color: color2 ?? color),
-        const SizedBox(height: 16),
-        CTitle(
-          text: name,
-          color: color,
-          color2: color2,
-          fontSize: 54,
-          fontWeight: FontWeight.bold,
-        ),
-        CTitle(
-          text: tagline,
-          color: softWhite,
-          fontSize: 26,
-          fontWeight: FontWeight.bold,
-        ),
-        const SizedBox(height: 16),
-        CDescription(text: description, size: 17),
-        const SizedBox(height: 24),
-        for (final p in points) _PointRow(text: p, color: color2 ?? color),
-        const SizedBox(height: 14),
-        _RepoPill(repo: repo, color: color2 ?? color),
-        if (docs.isNotEmpty) ...[
-          const SizedBox(height: 22),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              for (final d in docs)
-                DocsButton(
-                  label: d.label,
-                  color: color2 ?? color,
-                  onTap: () => openDocs(context, d.bookId),
-                ),
-            ],
-          ),
-        ],
-      ],
-    );
-
-    final aside = CodeView(
-      code: example.code,
-      lang: example.lang,
-      fileName: example.fileName,
-    );
-
-    final wide = isWide(context);
-    final body = wide
-        ? Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: reversed
-                ? [
-                    Expanded(flex: 6, child: aside),
-                    const SizedBox(width: 56),
-                    Expanded(flex: 5, child: text),
-                  ]
-                : [
-                    Expanded(flex: 5, child: text),
-                    const SizedBox(width: 56),
-                    Expanded(flex: 6, child: aside),
-                  ],
-          )
-        : Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [text, const SizedBox(height: 32), aside],
-          );
-
-    return PageSection(
-      glow: color,
-      glowAlign: glowAlign,
-      topBorder: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          body,
-          if (extra != null) ...[const SizedBox(height: 48), extra!],
-        ],
-      ),
-    );
-  }
-}
-
-/// Norn is white and is shown together with Carla.
-class NornCard extends StatelessWidget {
-  const NornCard({super.key});
-
-  Widget _chip(String t) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-    decoration: BoxDecoration(
-      color: Colors.black,
-      borderRadius: BorderRadius.circular(8),
-    ),
-    child: Text(
-      t,
-      style: GoogleFonts.jetBrainsMono(color: Colors.white, fontSize: 13),
-    ),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final info = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const RoleTag(
-          label: 'Precompiler, ships with Carla',
-          color: Colors.black87,
-        ),
-        const SizedBox(height: 14),
-        CTitle(
-          text: 'Norn',
-          color: Colors.black,
-          fontSize: 44,
-          fontWeight: FontWeight.bold,
-        ),
-        const SizedBox(height: 8),
-        Text(
-          "Carla's default precompiler. Directives that are not runtime "
-          "features, like @import and @outside, are processed by Norn before "
-          "code generation, so the compiler only sees resolved source.",
-          style: GoogleFonts.poppins(
-            color: Colors.black87,
-            fontSize: 16,
-            height: 1.5,
-          ),
-        ),
-        const SizedBox(height: 10),
-        SelectableText(
-          'github.com/devlucasfs/norn',
-          style: GoogleFonts.jetBrainsMono(fontSize: 13, color: Colors.black54),
-        ),
-      ],
-    );
-
-    final chips = Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [_chip('@import'), _chip('@outside'), _chip('..@import')],
-    );
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(32),
-      decoration: BoxDecoration(
-        color: nornWhite,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: isWide(context)
-          ? Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(child: info),
-                const SizedBox(width: 40),
-                chips,
-              ],
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [info, const SizedBox(height: 20), chips],
-            ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────
-// Hero + ecosystem overview
-// ─────────────────────────────────────────────────────────────
-class HeroSection extends StatelessWidget {
-  const HeroSection({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final wide = isWide(context);
-
-    final intro = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        CTitle(
-          text: 'Carla',
-          color: carlaPurple,
-          color2: carlaPink,
-          fontSize: 54,
-          fontWeight: FontWeight.bold,
-        ),
-        CTitle(
-          text: 'Carla programming language & Ecosystem',
-          color: softWhite,
-          fontSize: 29,
-          fontWeight: FontWeight.bold,
-        ),
-        const SizedBox(height: 8),
-        const CDescription(
-          text:
-              "A complete, embeddable, multi-paradigm systems programming language with extensible code generation",
-        ),
-      ],
-    );
-
-    final download = SizedBox(
-      width: wide ? 367 : double.infinity,
-      child: Column(
-        spacing: 10,
-        children: [
-          const DownloadButton(),
-          CDescription(text: "Version $version", size: 14),
-        ],
-      ),
-    );
-
-    return PageSection(
-      glow: carlaPurple,
-      glowAlign: Alignment.topRight,
-      child: wide
-          ? Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(flex: 5, child: intro),
-                const SizedBox(width: 48),
-                download,
-              ],
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [intro, const SizedBox(height: 32), download],
-            ),
-    );
-  }
-}
-
-class _EcoChip extends StatelessWidget {
-  final String name;
-  final String role;
-  final Color color;
-  const _EcoChip({required this.name, required this.role, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: color.withValues(alpha: .6)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 10,
-            height: 10,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 10),
-          Text(
-            name,
-            style: GoogleFonts.josefinSans(
-              color: color,
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Text(
-            role,
-            style: GoogleFonts.poppins(color: mutedColor, fontSize: 13),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class EcosystemSection extends StatelessWidget {
-  const EcosystemSection({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return PageSection(
-      topBorder: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CTitle(text: 'The ecosystem', color: softWhite, fontSize: 36),
-          const SizedBox(height: 8),
-          const CDescription(
-            text:
-                "Carla is the language. Around it sit a backend, a compile-time runtime, a configuration language, a build language and a precompiler.",
-          ),
-          const SizedBox(height: 28),
-          const Wrap(
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              _EcoChip(name: 'Carla', role: 'language', color: carlaPurple),
-              _EcoChip(name: 'Norn', role: 'precompiler', color: nornWhite),
-              _EcoChip(name: 'Morgana', role: 'backend', color: carlaPink),
-              _EcoChip(
-                name: 'Runa',
-                role: 'compile-time runtime',
-                color: runaPurple,
-              ),
-              _EcoChip(name: 'Eva', role: 'configuration', color: evaOrange),
-              _EcoChip(name: 'Sake', role: 'build language', color: sakeRed),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────────────────────
-// Page
-// ─────────────────────────────────────────────────────────────
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -849,8 +17,18 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   final _scroll = ScrollController();
-  final _ecoKey = GlobalKey();
-  final _communityKey = GlobalKey();
+
+  /// The sections that the header links to.
+  final _keys = {
+    for (final name in [
+      'Language',
+      'Benchmarks',
+      'Targets',
+      'Tools',
+      'Community',
+    ])
+      name: GlobalKey(),
+  };
 
   @override
   void dispose() {
@@ -875,6 +53,9 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  Widget _section(String name, Widget child) =>
+      KeyedSubtree(key: _keys[name], child: child);
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -887,135 +68,30 @@ class _HomePageState extends State<HomePage> {
               children: [
                 const SizedBox(height: 68), // room for the fixed header
                 const HeroSection(),
-                KeyedSubtree(key: _ecoKey, child: const EcosystemSection()),
-                ProjectSection(
-                  role: 'Language',
-                  name: 'Carla',
-                  tagline: 'Explicit by design',
-                  description:
-                      "A complete, embeddable, multi-paradigm systems language. It pairs low-level control with deliberate syntax and a lightweight abstraction model, and it is built to be integrated into other systems without losing its identity.",
-                  points: const [
-                    "Tuples instead of structs, with behavior attached through extend.",
-                    "One keyword, one meaning.",
-                    "Procedural, object-oriented and data-oriented styles, alone or combined.",
-                    "constexpr selects target-specific code at compile time.",
-                    "No runtime global variables: state belongs to an instance.",
-                  ],
-                  repo: 'github.com/devlucasfs/carla',
-                  color: carlaPurple,
-                  example: exCarlaPrintUntil,
-                  extra: const NornCard(),
-                  docs: const [
-                    DocsLink('View docs', 'carla'),
-                    DocsLink('Stdlib docs', 'stdlib'),
-                  ],
-                ),
-                ProjectSection(
-                  role: 'Backend',
-                  name: 'Morgana',
-                  tagline: 'Code generation without LLVM',
-                  description:
-                      "Carla's machine-code generation backend. It turns the compiler's target-specific representation into machine-level output, so Carla keeps control of how programs are lowered instead of depending on LLVM or QBE.",
-                  points: const [
-                    "Target-specific code generation for each architecture.",
-                    "New architectures and instruction sets plug in without redesigning the compiler.",
-                    "Open to community contributions to code generation.",
-                  ],
-                  repo: 'github.com/devlucasfs/morgana',
-                  color: carlaPurple,
-                  color2: carlaPink,
-                  example: exMorgana,
-                  reversed: true,
-                  glowAlign: Alignment.topRight,
-                  docs: const [DocsLink('View docs', 'morgana')],
-                ),
-                ProjectSection(
-                  role: 'Compile-time runtime',
-                  name: 'Runa',
-                  tagline: 'Lua at compile time',
-                  description:
-                      "A Lua-based runtime that manages project-level compile-time definitions. Carla can inspect, read, modify and generate them, so language behavior is configured by the workspace instead of being hardcoded in the compiler.",
-                  points: const [
-                    "Definitions are scoped to the project, never global runtime state.",
-                    "Powers conditions such as constexpr(runa: ...).",
-                    "Each workspace keeps its own core/constexpr.lua.",
-                  ],
-                  repo: 'github.com/devlucasfs/runa',
-                  color: runaPurple,
-                  example: exRuna,
-                ),
-                ProjectSection(
-                  role: 'Configuration',
-                  name: 'Eva',
-                  tagline: 'Declarative project config',
-                  description:
-                      "Eva describes structured data with namespaces, nested values, lists and references. Carla reads target.eva to learn the selected architecture, operating system and other target settings.",
-                  points: const [
-                    "Values resolve at runtime through functions such as env().",
-                    "Each workspace describes its own environment instead of changing the language.",
-                  ],
-                  repo: 'github.com/carla-repos/eva',
-                  color: evaOrange,
-                  example: exEva,
-                  reversed: true,
-                  glowAlign: Alignment.topRight,
-                  docs: const [DocsLink('View docs', 'eva')],
-                ),
-                ProjectSection(
-                  role: 'Build language',
-                  name: 'Sake',
-                  tagline: 'Portable builds, one Sake file',
-                  description:
-                      "Sake is a portable build language. A project's Sake file declares dependencies, runners and conditions, and connects Carla and Morgana to the tools a target needs.",
-                  points: const [
-                    "Checks that tools like as and ld are installed, per architecture and OS.",
-                    "Runners execute shell commands with the project's files.",
-                    "Projects can override the default SDK build behavior.",
-                  ],
-                  repo: 'github.com/devlucasfs/sake',
-                  color: sakeRed,
-                  example: exSake,
-                  docs: const [DocsLink('View docs', 'sake')],
-                ),
-                PageSection(
-                  topBorder: true,
-                  glow: carlaPurple,
-                  glowAlign: Alignment.bottomLeft,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      CTitle(
-                        text: 'Code examples',
-                        color: carlaPurple,
-                        color2: carlaPink,
-                        fontSize: 44,
-                        fontWeight: FontWeight.bold,
-                      ),
-                      const SizedBox(height: 8),
-                      const CDescription(
-                        text:
-                            "Pick a language, then an example. Each language has its own highlighting.",
-                      ),
-                      const SizedBox(height: 28),
-                      CodeExamples(examples: codeExamples),
-                    ],
-                  ),
-                ),
-                KeyedSubtree(
-                  key: _communityKey,
-                  child: PageSection(
+                _section('Language', _carla),
+                _section('Benchmarks', const BenchmarksSection()),
+                _section('Targets', const TargetsSection()),
+                _section('Tools', _morgana),
+                _runa,
+                _eva,
+                _sake,
+                _section(
+                  'Community',
+                  const PageSection(
                     topBorder: true,
                     glow: discordBlurple,
                     glowAlign: Alignment.bottomRight,
-                    child: const DiscordCard(),
+                    child: DiscordCard(),
                   ),
                 ),
-                PageSection(
+                const PageSection(
                   topBorder: true,
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: CDescription(
-                      text: "Carla ecosystem, $version",
+                      text:
+                          'Carla $version. Every example of this site is '
+                          'compiled and compared with the output that you see.',
                       size: 14,
                     ),
                   ),
@@ -1029,8 +105,9 @@ class _HomePageState extends State<HomePage> {
             right: 0,
             child: SiteHeader(
               onHome: _toTop,
-              onEcosystem: () => _to(_ecoKey),
-              onCommunity: () => _to(_communityKey),
+              links: [
+                for (final e in _keys.entries) (e.key, () => _to(e.value)),
+              ],
             ),
           ),
         ],
@@ -1039,198 +116,209 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-// ─────────────────────────────────────────────────────────────
-// Examples. Add yours here: CodeExample(lang:, title:, code:).
-// Raw strings (r'''...''') keep $ and \ exactly as written.
-// ─────────────────────────────────────────────────────────────
-final exCarlaPrintUntil = CodeExample(
-  lang: carlaSyntax,
-  title: 'Print until % printf implementation',
-  fileName: 'std/stdio.crl',
-  code:
-      r'''
-void print_until_mark = fn(string s, ulong* i) {
-    if var size, ptr := s; false {}
-    let start := i.*;
-
-    while i.* < size && ptr[i.*] != 0 {
-        if ptr[i.*] == 37 {
-            if ptr[i.* + 1] != 37 : break;
-            write(1, ptr + start, i.* - start);
-            write(1, ptr + i.*, 1);
-            i.* += 2;
-            start = i.*;
-        } else { i.*++; }
-    }
-
-    write(1, ptr + start, i.* - start);
-}'''
-          .trim(),
+final _carla = ProjectSection(
+  role: 'Carla',
+  name: 'The language',
+  tagline: 'What you read is what runs',
+  description:
+      'A multi-paradigm systems language. The layout of your data, the calls '
+      'to the kernel and what happens at compile time are all in the source.',
+  advantages: const [
+    (
+      'Nothing implicit',
+      'No silent conversion, no hidden allocation. A number that gets '
+          'narrower says so with `as`, and an `if` only takes a bool.',
+    ),
+    (
+      'Data first, methods later',
+      'A tuple is just its bytes. `extend` adds functions to it, and to int, '
+          'and to any array, without changing the layout.',
+    ),
+    (
+      'It knows its own types',
+      'Names, offsets and notes of a type are values at compile time. JSON is '
+          'one call, and there is no reflection at run time to pay for.',
+    ),
+    (
+      'Errors where you made them',
+      'A concept checks a generic call at the call. You read about your type, '
+          "and not about line 40 of somebody's template.",
+    ),
+    (
+      'The kernel is one keyword away',
+      '`syscall!`, `reg[...]` and `fn_ref` are part of the language. No '
+          'inline assembly and no vendor header.',
+    ),
+    (
+      'It never drags a runtime',
+      'No garbage collector and no libc by default. The binary has what you '
+          'wrote and the little that it needs to start.',
+    ),
+  ],
+  caution:
+      'Carla is in alpha. The docs have a page with what is missing, and it is '
+      'worth reading before a serious project.',
+  repo: 'github.com/devlucasfs/carla',
+  color: carlaPurple,
+  color2: carlaPink,
+  logo: 'carla',
+  examples: carlaExamples,
+  extra: const NornCard(),
+  docs: const [
+    DocsLink('Read the docs', 'carla'),
+    DocsLink('Standard library', 'stdlib'),
+  ],
 );
 
-final exCarlaTuples = CodeExample(
-  lang: carlaSyntax,
-  title: 'Tuples + extend',
-  fileName: 'src/person.crl',
-  code:
-      r'''
-using Person = |int, string|;
-
-extend Person {
-    void make = fn(int age, cstr_z name) {
-        return age, name.to_string();
-    }
-
-    void show_name = fn(self) {
-        if var age, name = self.*; false {};
-        stdio.println("%", name);
-    }
-}
-
-@_start
-int main = fn() {
-    let p := Person.make(14, "Lucas");
-    p.show_name();          -- Lucas
-    Person.show_name(&p);
-}'''
-          .trim(),
+final _morgana = ProjectSection(
+  role: 'Backend',
+  name: 'Morgana',
+  tagline: 'Machine code without a mountain of LLVM',
+  description:
+      'A small text language that becomes a binary. Carla uses it, and your '
+      'own compiler can too: write a file, call one function.',
+  advantages: const [
+    (
+      'You learn it in an afternoon',
+      'About 50 instructions with one shape. No phi nodes, no metadata, no '
+          'builder API that changes in every version.',
+    ),
+    (
+      'One library, one function',
+      'Give it a .morg file and a target. It assembles, links and leaves a '
+          'binary, called from C or from anything that calls C.',
+    ),
+    (
+      'It does the hard part',
+      'Tuple layout, stack, calling conventions and register allocation belong '
+          'to it. You only say what the program does.',
+    ),
+    (
+      'Made for hardware too',
+      'A bit of a register is one instruction. AVR and Xtensa are backends of '
+          'its own, and LLVM is an optional one for the rest.',
+    ),
+  ],
+  repo: 'github.com/devlucasfs/morgana',
+  color: carlaPurple,
+  color2: carlaPink,
+  logo: 'morgana',
+  reversed: true,
+  examples: morganaExamples,
+  docs: const [
+    DocsLink('Read the docs', 'morgana'),
+    DocsLink('Use it in your compiler', 'morgana', 'c-api'),
+    DocsLink('All the instructions', 'morgana', 'instructions'),
+  ],
 );
 
-final exCarlaConstexpr = CodeExample(
-  lang: carlaSyntax,
-  title: 'constexpr',
-  fileName: 'src/sys.crl',
-  code:
-      r'''
-int read = fn(int fd, byte* buf, uint size) {
-    constexpr(runa: os == Linux and arch == x86_64)
-    {
-        return syscall! 0x0(fd, buf, size);
-    }
-}'''
-          .trim(),
+final _runa = ProjectSection(
+  role: 'Compile-time runtime',
+  name: 'Runa',
+  tagline: 'Lua where your program needs a brain',
+  description:
+      'It runs Lua inside a program. In Carla it answers one question for each '
+      'block of code: does this target need it?',
+  advantages: const [
+    (
+      'Build rules that you can read',
+      'A condition is `os == Linux and debug == 1`. It lives in a script of '
+          'your project, and not in flags of the compiler.',
+    ),
+    (
+      'What is false disappears',
+      'The block of another target is gone before the compiler looks at it. '
+          'It costs nothing, not even a branch.',
+    ),
+    (
+      'A header of 95 lines',
+      'Your C function goes in as a plain pointer. No bindings to generate and '
+          'no stack to count by hand.',
+    ),
+    (
+      'Clear ownership',
+      'Each value that crosses the border is yours to free, or belongs to '
+          'Runa. The header says which.',
+    ),
+  ],
+  caution:
+      'Runa runs a subset of Lua. `else`, nested loops and the standard library '
+      'of Lua are not there yet, and the docs list what else is missing.',
+  repo: 'github.com/devlucasfs/runa',
+  color: runaPurple,
+  color2: const Color(0xFFB39DFF),
+  logo: 'runa',
+  examples: runaExamples,
+  docs: const [
+    DocsLink('Read the docs', 'runa'),
+    DocsLink('Embed it in C', 'runa', 'embedding'),
+    DocsLink('What is missing', 'runa', 'limitations'),
+  ],
 );
 
-final exCarlaImports = CodeExample(
-  lang: carlaSyntax,
-  title: 'Imports',
-  fileName: 'src/imports.crl',
-  code:
-      r'''
-const opa := @import("stdlib");   -- namespace import: opa.something
-..@import("stdlib");              -- direct include, like C #include
-
-@pragma always                    -- first line of a file: allow repeated imports'''
-          .trim(),
+final _eva = ProjectSection(
+  role: 'Configuration',
+  name: 'Eva',
+  tagline: 'A config file that does its homework',
+  description:
+      'Defaults, environment and repeated values are solved inside the file. '
+      'Your program opens it and finds everything ready.',
+  advantages: const [
+    (
+      'Less code around your config',
+      'A default is `else(env("PORT"), 8080)`. That is one line in the file, '
+          'and not a ladder of ifs in each program that reads it.',
+    ),
+    (
+      'Write a value once',
+      '`ref(host)` uses it again. The address, the health check and the log '
+          'line never disagree about the port.',
+    ),
+    (
+      'It is not a programming language',
+      'No loops and no user functions. A file always ends, and anyone on the '
+          'team can change it without fear.',
+    ),
+    (
+      'Indentation means nothing',
+      'Sections start with @ and maps have braces. Two spaces too many never '
+          'took a server down.',
+    ),
+  ],
+  repo: 'github.com/carla-repos/eva',
+  color: evaOrange,
+  logo: 'eva',
+  reversed: true,
+  examples: evaExamples,
+  docs: const [
+    DocsLink('Read the docs', 'eva'),
+    DocsLink('The functions', 'eva', 'choosing'),
+    DocsLink('Read it from C', 'eva', 'c'),
+  ],
 );
 
-// TODO: replace with real Morgana syntax (illustrative only).
-final exMorgana = CodeExample(
-  lang: morganaSyntax,
-  title: 'IR basics',
-  fileName: 'main.morg',
-  code:
-      r'''
-unfold int main();
-
-void _start() {
-  main_output = call main();
-}
-
-# C:
-# int *var = (int*)malloc(sizeof(int));
-# *var = 14;
-# int val = *var;
-# return val;
-
-int main() {
-  var = alloc i32
-  store var 14
-  val = load var
-  ret val
-}
-'''
-          .trim(),
+final _sake = ProjectSection(
+  role: 'Build language',
+  name: 'Sake',
+  tagline: 'If it runs in a terminal, it fits here',
+  description:
+      'The file that says how the output of the compiler becomes a program. '
+      'Shell commands, with names, conditions and good error messages.',
+  advantages: const [
+    (
+      'No plugins',
+      'A step is the command that you would type, between backticks. What you '
+          'already know is all that you need.',
+    ),
+    (
+      'It tells you what is missing',
+      'Tools are checked before the build. The message is yours, so it can say '
+          'how to install them.',
+    ),
+  ],
+  repo: 'github.com/devlucasfs/samar',
+  color: sakeRed,
+  logo: 'sake',
+  examples: sakeExamples,
+  docs: const [DocsLink('Read the docs', 'sake')],
 );
-
-final exRuna = CodeExample(
-  lang: runaSyntax,
-  title: 'constexpr.lua',
-  fileName: 'core/constexpr.lua',
-  code:
-      r'''
-function fibonacci(n)
-    if n <= 1 then
-        return n
-    end
-
-    local a, b = 0, 1
-    for i = 2, n do
-        a, b = b, a + b
-    end
-
-    return b
-end
-
-fibonacci(80)
-'''
-          .trim(),
-);
-
-final exEva = CodeExample(
-  lang: evaSyntax,
-  title: 'target.eva',
-  fileName: 'target.eva',
-  code:
-      r'''@project
-name: "project name"
-description: "that is an awesome project"
-version: "3.20"
-
-@author
-name: "Jane Doe"
-contact: {
-    phone: "00 999 000000"
-    email: "xxx@xxx.com"
-}'''
-          .trim(),
-);
-
-final exSake = CodeExample(
-  lang: sakeSyntax,
-  title: 'Sake file',
-  fileName: 'Sake',
-  code:
-      r'''
-// {@} is the package name
-rule package {
-    die "{@} is not installed."
-}
-
-architecture x86_64
-
-x86_64::linux {
-    dependencies {
-        as => package
-        ld => package
-    }
-
-    runner native_bin {
-        log "Building Carla project..."
-        `as {file} -o {object}`
-        `ld {object} -o {elf}`
-    }
-}'''
-          .trim(),
-);
-
-final codeExamples = <CodeExample>[
-  exCarlaPrintUntil,
-  exCarlaTuples,
-  exCarlaConstexpr,
-  exCarlaImports,
-  exMorgana,
-  exRuna,
-  exEva,
-  exSake,
-];

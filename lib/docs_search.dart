@@ -40,8 +40,6 @@ class DocsIndex {
   /// Drops the index so it is rebuilt from the current entries.
   static void reset() => _inst = null;
 
-  static void warmUp() => instance;
-
   final _docs = <_Doc>[];
   final _post = <String, Map<int, double>>{};
   late final List<String> _vocab;
@@ -86,7 +84,11 @@ class DocsIndex {
       dedent(s).replaceAll('`', '').replaceAll(RegExp(r'\s+'), ' ').trim();
 
   String _snippet(_Doc d, String first) {
-    for (final src in [d.entry.why, d.entry.explanation1, d.entry.explanation2]) {
+    for (final src in [
+      d.entry.why,
+      d.entry.explanation1,
+      d.entry.explanation2,
+    ]) {
       final clean = _clean(src);
       final i = fold(clean).indexOf(first);
       if (i >= 0) {
@@ -108,9 +110,11 @@ class DocsIndex {
     var first = true;
     for (final t in toks) {
       final hits = <int, double>{};
-      for (var i = _lowerBound(t);
-          i < _vocab.length && _vocab[i].startsWith(t);
-          i++) {
+      for (
+        var i = _lowerBound(t);
+        i < _vocab.length && _vocab[i].startsWith(t);
+        i++
+      ) {
         final w = _vocab[i];
         final boost = (w == t ? 2.0 : 1.0) / (1 + (w.length - t.length) * .08);
         _post[w]!.forEach((d, s) => hits[d] = (hits[d] ?? 0) + s * boost);

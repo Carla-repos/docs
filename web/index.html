@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
+  <base href="$FLUTTER_BASE_HREF">
   <meta charset="utf-8">
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -38,8 +39,49 @@
 
   <title>Carla & Morgana docs</title>
   <link rel="manifest" href="manifest.json">
+
+  <!-- What the first screen needs, asked for while Flutter still loads -->
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preload" href="main.dart.js" as="script">
+  <link rel="preload" href="assets/assets/google_fonts/Poppins-Regular.ttf" as="fetch" crossorigin="anonymous">
+  <link rel="preload" href="assets/assets/google_fonts/Poppins-Medium.ttf" as="fetch" crossorigin="anonymous">
+  <link rel="preload" href="assets/assets/google_fonts/Poppins-SemiBold.ttf" as="fetch" crossorigin="anonymous">
+  <link rel="preload" href="assets/assets/google_fonts/Poppins-Bold.ttf" as="fetch" crossorigin="anonymous">
+  <link rel="preload" href="assets/assets/google_fonts/JosefinSans-SemiBold.ttf" as="fetch" crossorigin="anonymous">
+  <link rel="preload" href="assets/assets/google_fonts/JosefinSans-Bold.ttf" as="fetch" crossorigin="anonymous">
+  <link rel="preload" href="assets/assets/google_fonts/JetBrainsMono-Regular.ttf" as="fetch" crossorigin="anonymous">
+
+  <!-- Shown at once, and removed when Flutter draws its first frame -->
+  <style>
+    html, body { margin: 0; background: #000; }
+    #splash {
+      position: fixed; inset: 0; z-index: 1; background: #000;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
+      transition: opacity .2s; pointer-events: none;
+    }
+    #splash i { width: 160px; height: 4px; border-radius: 2px; overflow: hidden; background: #ffffff1a; }
+    #splash i::after {
+      content: ""; display: block; width: 40%; height: 100%; border-radius: 2px;
+      background: linear-gradient(90deg, #9c27b0, #ff4081);
+      animation: splash 1.1s ease-in-out infinite;
+    }
+    @keyframes splash { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  </style>
 </head>
 <body>
-  <script src="flutter_bootstrap.js" async></script>
+  <div id="splash" role="status" aria-label="Loading">
+    <img src="assets/assets/brand/carla.webp" width="120" height="120" alt="Carla">
+    <i></i>
+  </div>
+  <script>
+    addEventListener('flutter-first-frame', () => {
+      const splash = document.getElementById('splash');
+      splash.style.opacity = 0;
+      setTimeout(() => splash.remove(), 250);
+    }, { once: true });
+  </script>
+  <script>
+    {{flutter_bootstrap_js}}
+  </script>
 </body>
 </html>

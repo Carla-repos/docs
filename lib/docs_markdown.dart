@@ -1,7 +1,7 @@
+import 'code_view.dart' show CodeExample;
 import 'docs_model.dart';
 import 'docs_search.dart' show fold;
 import 'docs_syntax.dart';
-import 'home_page.dart' show CodeExample;
 
 // ─────────────────────────────────────────────────────────────
 // Markdown -> DocEntry
@@ -26,7 +26,9 @@ import 'home_page.dart' show CodeExample;
 //   ## Footer                    text                   -> footer
 //   ## References                "- Label|target" or "- [Label](target)"
 //
-// Fence info string: `lang`, then an optional title and/or `file:name`.
+// Fence info string: `lang`, then an optional title and/or `file:name`. What
+// comes after a `|` is for tool/check_docs.py and isn't shown.
+// A ```output fence after an example is what the example prints.
 // Unknown `## Heading` lines become `### Heading` subheadings in the prose.
 // ─────────────────────────────────────────────────────────────
 
@@ -67,26 +69,28 @@ class _Fence {
   _Fence(this.info, this.code, this.end);
 }
 
+bool isFence(String line) => line.trimLeft().startsWith('```');
+
 _Fence _readFence(List<String> lines, int start) {
-  final info = lines[start].trim().substring(3).trim();
-  final buf = <String>[];
-  var i = start + 1;
-  for (; i < lines.length; i++) {
-    if (lines[i].trimLeft().startsWith('```')) break;
-    buf.add(lines[i]);
+  final info = lines[start].trim().substring(3).split('|').first.trim();
+  var end = start + 1;
+  while (end < lines.length && !isFence(lines[end])) {
+    end++;
   }
-  while (buf.isNotEmpty && buf.first.trim().isEmpty) {
-    buf.removeAt(0);
-  }
-  while (buf.isNotEmpty && buf.last.trim().isEmpty) {
-    buf.removeLast();
-  }
-  return _Fence(info, buf.join('\n'), i);
+  final code = lines.sublist(start + 1, end).join('\n');
+  return _Fence(info, code.replaceAll(RegExp(r'^\s*\n|\s+$'), ''), end);
 }
 
-CodeExample _toExample(_Fence f, String fallbackTitle) {
-  final tokens = f.info.split(RegExp(r'\s+')).where((t) => t.isNotEmpty);
-  final lang = tokens.isEmpty ? '' : tokens.first;
+/// The example that starts at the fence in [start], with its output, and the
+/// index of its last line.
+(CodeExample, int) readExample(
+  List<String> lines,
+  int start, [
+  String fallbackTitle = 'Example',
+  String? note,
+]) {
+  final f = _readFence(lines, start);
+  final tokens = f.info.split(RegExp(r'\s+'));
   String? file;
   final title = <String>[];
   for (final t in tokens.skip(1)) {
@@ -96,18 +100,71 @@ CodeExample _toExample(_Fence f, String fallbackTitle) {
       title.add(t);
     }
   }
-  return CodeExample(
-    lang: langForTag(lang),
-    title: title.isEmpty ? fallbackTitle : title.join(' '),
-    code: f.code,
-    fileName: file,
+  var end = f.end;
+  String? output;
+  var next = end + 1;
+  while (next < lines.length && lines[next].trim().isEmpty) {
+    next++;
+  }
+  if (next < lines.length && lines[next].trim() == '```output') {
+    final o = _readFence(lines, next);
+    output = o.code;
+    end = o.end;
+  }
+  final lang = langForTag(tokens.first);
+  return (
+    CodeExample(
+      lang: lang,
+      title: title.isEmpty ? fallbackTitle : title.join(' '),
+      code: f.code,
+      fileName: file ?? (tokens.first.isEmpty ? 'text' : lang.label),
+      note: note,
+      output: output,
+    ),
+    end,
   );
 }
 
+/// Examples of the home page: `# Title`, a sentence and the fences. When a
+/// title has more than one, the name of the file completes it.
+List<CodeExample> parseExamples(String md) {
+  final lines = md.split('\n');
+  final out = <CodeExample>[];
+  var title = '';
+  final note = <String>[];
+  for (var i = 0; i < lines.length; i++) {
+    final h1 = _h1.firstMatch(lines[i]);
+    if (h1 != null) {
+      title = h1.group(1)!;
+      note.clear();
+    } else if (isFence(lines[i])) {
+      final (e, end) = readExample(lines, i, title, note.join(' '));
+      out.add(e);
+      i = end;
+    } else if (lines[i].trim().isNotEmpty) {
+      note.add(lines[i].trim());
+    }
+  }
+  final titles = [for (final e in out) e.title];
+  return [
+    for (final e in out)
+      titles.where((t) => t == e.title).length == 1
+          ? e
+          : CodeExample(
+              lang: e.lang,
+              title: '${e.title}: ${e.fileName}',
+              code: e.code,
+              fileName: e.fileName,
+              note: e.note,
+              output: e.output,
+            ),
+  ];
+}
+
 String _slug(String s) {
-  final t = fold(s)
-      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
-      .replaceAll(RegExp(r'^-+|-+$'), '');
+  final t = fold(
+    s,
+  ).replaceAll(RegExp(r'[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-+|-+$'), '');
   return t.isEmpty ? 'entry' : t;
 }
 
@@ -115,7 +172,7 @@ DocEntry _build(_Draft d, String id) {
   final body = d.body;
   int? fs;
   for (var i = 0; i < body.length; i++) {
-    if (body[i].trimLeft().startsWith('```')) {
+    if (isFence(body[i])) {
       fs = i;
       break;
     }
@@ -134,12 +191,9 @@ DocEntry _build(_Draft d, String id) {
   CodeExample? example;
   var exp2 = '';
   if (fs != null) {
-    final f = _readFence(body, fs);
-    example = _toExample(f, 'Example');
-    final rest = f.end + 1 >= body.length
-        ? <String>[]
-        : body.sublist(f.end + 1);
-    exp2 = rest.join('\n').trim();
+    final (e, end) = readExample(body, fs);
+    example = e;
+    exp2 = body.skip(end + 1).join('\n').trim();
   }
 
   final more = <CodeExample>[];
@@ -151,11 +205,15 @@ DocEntry _build(_Draft d, String id) {
       pending = h3.group(1);
       continue;
     }
-    if (line.trimLeft().startsWith('```')) {
-      final f = _readFence(d.examples, i);
-      more.add(_toExample(f, pending ?? 'Example ${more.length + 1}'));
+    if (isFence(line)) {
+      final (e, end) = readExample(
+        d.examples,
+        i,
+        pending ?? 'Example ${more.length + 1}',
+      );
+      more.add(e);
       pending = null;
-      i = f.end;
+      i = end;
     }
   }
 
@@ -189,7 +247,7 @@ List<DocEntry> parseDocsMarkdown(String md) {
   var inFence = false;
 
   for (final raw in lines) {
-    if (raw.trimLeft().startsWith('```')) {
+    if (isFence(raw)) {
       inFence = !inFence;
       cur?.list(section).add(raw);
       continue;

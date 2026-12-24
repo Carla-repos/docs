@@ -3,17 +3,18 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'base_widgets.dart';
 import 'docs_content.dart';
 import 'docs_page.dart';
-import 'home_page.dart';
+import 'download.dart';
 import 'links.dart';
-
-const discordBlurple = Color(0xFF5865F2);
+import 'theme.dart';
 
 class DocsLink {
   final String label;
   final String bookId;
-  const DocsLink(this.label, this.bookId);
+  final String? entryId;
+  const DocsLink(this.label, this.bookId, [this.entryId]);
 }
 
 class DocsButton extends StatelessWidget {
@@ -43,12 +44,14 @@ class DocsButton extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                label,
-                style: GoogleFonts.poppins(
-                  color: color,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
+              Flexible(
+                child: Text(
+                  label,
+                  style: GoogleFonts.poppins(
+                    color: color,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
@@ -65,16 +68,6 @@ class DownloadButton extends StatelessWidget {
   final bool compact;
   const DownloadButton({super.key, this.compact = false});
 
-  void _tap(BuildContext context) {
-    if (downloadUrl.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Downloads are not available yet.')),
-      );
-    } else {
-      openUrl(downloadUrl);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final label = Text(
@@ -88,21 +81,21 @@ class DownloadButton extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () => _tap(context),
+        onTap: () => startDownload(context),
         child: Container(
-          width: compact ? null : double.infinity,
           padding: EdgeInsets.symmetric(
-            horizontal: compact ? 18 : 12,
-            vertical: compact ? 8 : 8,
+            horizontal: compact ? 18 : 30,
+            vertical: compact ? 8 : 12,
           ),
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [carlaPurple, carlaPink],
             ),
           ),
-          child: compact ? label : Center(child: label),
+          child: label,
         ),
       ),
     );
@@ -114,15 +107,11 @@ class DownloadButton extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────
 class SiteHeader extends StatelessWidget {
   final VoidCallback onHome;
-  final VoidCallback onEcosystem;
-  final VoidCallback onCommunity;
 
-  const SiteHeader({
-    super.key,
-    required this.onHome,
-    required this.onEcosystem,
-    required this.onCommunity,
-  });
+  /// Links to the sections of the page.
+  final List<(String, VoidCallback)> links;
+
+  const SiteHeader({super.key, required this.onHome, required this.links});
 
   @override
   Widget build(BuildContext context) {
@@ -153,12 +142,14 @@ class SiteHeader extends StatelessWidget {
               ),
               const Spacer(),
               if (wide) ...[
-                _NavLink(label: 'Ecosystem', onTap: onEcosystem),
-                _NavLink(label: 'Community', onTap: onCommunity),
+                for (final (label, onTap) in links)
+                  _NavLink(label: label, onTap: onTap),
               ],
               const _DocsMenu(),
               const SizedBox(width: 12),
-              const DownloadButton(compact: true),
+              // a phone has the big one of the page
+              if (MediaQuery.sizeOf(context).width >= 480)
+                const DownloadButton(compact: true),
             ],
           ),
         ),
@@ -287,12 +278,14 @@ class DiscordCard extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    'Join the server',
-                    style: GoogleFonts.poppins(
-                      color: discordBlurple,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
+                  Flexible(
+                    child: Text(
+                      'Join the server',
+                      style: GoogleFonts.poppins(
+                        color: discordBlurple,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),

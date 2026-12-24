@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart' show Color;
-import 'home_page.dart' show CodeExample;
+import 'code_view.dart' show CodeExample;
 
 /// Removes the common indentation of a multi-line string, so doc text can be
 /// indented naturally inside the Dart source.
@@ -57,6 +57,7 @@ class DocBook {
   final String subtitle;
   final Color color;
   final Color? color2;
+
   /// Replaced by the entries downloaded from GitHub (see docs_repository).
   List<DocEntry> entries;
 

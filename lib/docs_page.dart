@@ -7,13 +7,15 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'base_widgets.dart';
+import 'code_view.dart';
 import 'docs_content.dart';
 import 'docs_model.dart';
 import 'docs_repository.dart';
 import 'docs_search.dart';
 import 'docs_text.dart';
-import 'home_page.dart';
 import 'links.dart';
+import 'theme.dart';
 
 /// Opens a docs book: fade out, loading bar, then the docs page.
 void openDocs(BuildContext context, String bookId, {String? entryId}) {
@@ -42,28 +44,23 @@ class _DocsGateState extends State<DocsGate>
     parent: _c,
     curve: Curves.easeInOutCubic,
   );
-  bool _ready = false;
+  bool _ready = DocsRepository.ready;
 
   @override
   void initState() {
     super.initState();
-    _run();
+    if (!_ready) _run();
   }
 
-  /// The bar eases to 85% while the docs download from GitHub, waits for the
-  /// download if it is slow, then fills up.
+  /// The bar eases to 85% while the docs load; the page shows as soon as they
+  /// are there.
   Future<void> _run() async {
-    await Future.wait<void>([
-      _c.animateTo(
-        .85,
-        duration: const Duration(milliseconds: 1400),
-        curve: Curves.easeOut,
-      ),
-      DocsRepository.ensureLoaded(),
-    ]);
-    if (!mounted) return;
-    DocsIndex.warmUp();
-    await _c.animateTo(1, duration: const Duration(milliseconds: 300));
+    _c.animateTo(
+      .85,
+      duration: const Duration(milliseconds: 500),
+      curve: Curves.easeOut,
+    );
+    await DocsRepository.ensureLoaded();
     if (mounted) setState(() => _ready = true);
   }
 
@@ -77,7 +74,7 @@ class _DocsGateState extends State<DocsGate>
   Widget build(BuildContext context) {
     final book = bookById(widget.bookId);
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 450),
+      duration: const Duration(milliseconds: 200),
       child: _ready
           ? DocsPage(
               key: const ValueKey('docs'),
@@ -101,8 +98,7 @@ class _DocsLoader extends StatelessWidget {
   String _status(double v) {
     if (v < .35) return 'Fetching docs…';
     if (v < .75) return 'Building search index…';
-    if (v < 1) return 'Almost there…';
-    return 'Ready';
+    return 'Almost there…';
   }
 
   @override
@@ -213,8 +209,8 @@ class _DocsPageState extends State<DocsPage> {
   late DocBook _book = bookById(widget.bookId);
   late String _active =
       (widget.entryId != null && findEntry(_book, widget.entryId!) != null)
-          ? widget.entryId!
-          : _book.entries.first.id;
+      ? widget.entryId!
+      : _book.entries.first.id;
   final _scroll = ScrollController();
   final _scaffold = GlobalKey<ScaffoldState>();
   final _search = TextEditingController();
@@ -233,6 +229,7 @@ class _DocsPageState extends State<DocsPage> {
   @override
   void initState() {
     super.initState();
+    DocsRepository.revision.addListener(_onNewDocs);
     // Deep link: /docs/<book>/<entry> scrolls straight to that entry.
     final id = widget.entryId;
     final e = id == null ? null : findEntry(_book, id);
@@ -245,11 +242,45 @@ class _DocsPageState extends State<DocsPage> {
 
   @override
   void dispose() {
+    DocsRepository.revision.removeListener(_onNewDocs);
     _urlTimer?.cancel();
     _scroll.dispose();
     _search.dispose();
     _focus.dispose();
     super.dispose();
+  }
+
+  /// Where the entry being read is on the screen.
+  double? _activeTop() {
+    final e = findEntry(_book, _active);
+    final box = e == null
+        ? null
+        : _key(_book, e).currentContext?.findRenderObject();
+    return box is RenderBox && box.attached
+        ? box.localToGlobal(Offset.zero).dy
+        : null;
+  }
+
+  /// Newer docs arrived: shows them without moving the entry being read.
+  void _onNewDocs() {
+    final before = _scroll.hasClients && _scroll.offset > 0
+        ? _activeTop()
+        : null;
+    setState(() {
+      if (findEntry(_book, _active) == null) _active = _book.entries.first.id;
+      if (_search.text.isNotEmpty) {
+        _hits = DocsIndex.instance.search(_search.text);
+      }
+    });
+    if (before == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final after = mounted ? _activeTop() : null;
+      if (after == null || after == before || !_scroll.hasClients) return;
+      final p = _scroll.position;
+      p.jumpTo(
+        (p.pixels + after - before).clamp(p.minScrollExtent, p.maxScrollExtent),
+      );
+    });
   }
 
   // ── actions ────────────────────────────────────────────────
@@ -260,8 +291,9 @@ class _DocsPageState extends State<DocsPage> {
     _urlTimer = Timer(const Duration(milliseconds: 250), () {
       if (!mounted) return;
       final atTop = _scroll.hasClients && _scroll.offset < 40;
-      final entry =
-          (atTop && _active == _book.entries.first.id) ? null : _active;
+      final entry = (atTop && _active == _book.entries.first.id)
+          ? null
+          : _active;
       SystemNavigator.routeInformationUpdated(
         uri: Uri.parse(docsPath(_book.id, entry)),
         replace: true,
@@ -275,9 +307,9 @@ class _DocsPageState extends State<DocsPage> {
       ClipboardData(text: '$origin${docsPath(b.id, e.id)}'),
     );
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Link copied')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Link copied')));
   }
 
   void _focusSearch() {
@@ -451,7 +483,8 @@ class _DocsPageState extends State<DocsPage> {
                 focusNode: _focus,
                 onChanged: _onQuery,
                 onSubmitted: (_) {
-                  if (_hits.isNotEmpty) _jump(_hits.first.book, _hits.first.entry);
+                  if (_hits.isNotEmpty)
+                    _jump(_hits.first.book, _hits.first.entry);
                 },
                 style: GoogleFonts.poppins(color: Colors.white, fontSize: 14),
                 cursorColor: accent,
@@ -624,7 +657,7 @@ class _DocsPageState extends State<DocsPage> {
           drawer: wide
               ? null
               : Drawer(
-                  backgroundColor: const Color(0xFF0A0A0C),
+                  backgroundColor: panelColor,
                   child: SafeArea(child: _sidebar()),
                 ),
           body: Column(
@@ -637,7 +670,7 @@ class _DocsPageState extends State<DocsPage> {
                       Container(
                         width: 320,
                         decoration: BoxDecoration(
-                          color: const Color(0xFF0A0A0C),
+                          color: panelColor,
                           border: Border(
                             right: BorderSide(
                               color: Colors.white.withValues(alpha: .08),
@@ -700,7 +733,7 @@ class _EntryView extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 8),
             child: CDescription(text: e.note!, size: 14),
           ),
-        CodeView(code: e.code, lang: e.lang, fileName: e.fileName),
+        CodeView.of(e),
       ],
     ),
   );
@@ -747,18 +780,23 @@ class _EntryView extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _label('Why', accent),
-                  DocText(text: entry.why, accent: accent, size: 15),
+                  DocText(
+                    text: entry.why,
+                    accent: accent,
+                    onLink: onRef,
+                    size: 15,
+                  ),
                 ],
               ),
             ),
           if (entry.explanation1.isNotEmpty)
-            DocText(text: entry.explanation1, accent: accent),
+            DocText(text: entry.explanation1, accent: accent, onLink: onRef),
           if (entry.example != null) ...[
-            _label('Example', accent),
+            const SizedBox(height: 6),
             _code(entry.example!),
           ],
           if (entry.explanation2.isNotEmpty)
-            DocText(text: entry.explanation2, accent: accent),
+            DocText(text: entry.explanation2, accent: accent, onLink: onRef),
           if (entry.examples.isNotEmpty) ...[
             _label('More examples', accent),
             for (final e in entry.examples) ...[
@@ -796,6 +834,7 @@ class _EntryView extends StatelessWidget {
                     child: DocText(
                       text: entry.footer,
                       accent: accent,
+                      onLink: onRef,
                       size: 13,
                       italic: true,
                     ),
