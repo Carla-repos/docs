@@ -894,51 +894,226 @@ io.printf("%\n", a.sum());
 6
 ```
 
-# Generic functions {#generics}
+# Concepts
 
-One function for every type. The compiler makes a version for each type that you call it with, so it costs the same as writing them all by hand.
+A concept says what a type must be able to do. A function names a type with `<T: Concept>` once, and the concept holds in all of it. The compiler checks it where you call the function, so the error is about your type, not about line 40 of somebody's template.
 
 ```carla
-T biggest = fn<T>(T a, b) { if a > b { return a; } b }
+concept Shape = T where (int) T.area() && (bool) T.fits_in(T);
 
-void swap_them = fn<T>(T* a, T* b) { let old := a.*; a.* = b.*; b.* = old; }
+using Box = |int, int, int|;
+extend Shape for Box {
+    int area = fn(self) { self->0.* * self->1.* }
+    bool fits_in = fn(self, Box other) { let o := &other; self->0.* <= o->0.* && self->1.* <= o->1.* }
+}
+extend Shape for int {                        -- a square with this side
+    int area = fn(self) { self.* * self.* }
+    bool fits_in = fn(self, int other) { self.* <= other }
+}
+Box make_box = fn(int w, h) { return w, h, 0; }
 
-int bytes_of = fn<T, U>(T* a, U* b) { @sizeof(T) + @sizeof(U) }
+T biggest = fn<T: Shape>(T a, T* b, T c) {
+    let best := a;
+    if b.*.area() > best.area() { best = b.*; }
+    if c.area() > best.area() { best = c; }
+    best
+}
 
 -- in main
-io.printf("% %\n", biggest(3, 8), biggest(2.5, 1.5));
+let big := make_box(4, 5);
+let box := biggest(make_box(2, 3), &big, make_box(1, 1));
+let side := 8;
+io.printf("% %\n", box.area(), biggest(3, &side, 5));
+```
 
+```output
+20 8
+```
+
+The names after `where` are the methods, with what they return in parentheses and what they receive after. The type can be of any size, a tuple included.
+
+## Extend a concept for a type
+
+`extend Shape for Box { }` is an [extend](carla/extend) that also promises something: everything that `Shape` asks for has to be there, with the right types, and nothing else. A plain `extend Box { }` with the same methods is enough to be a `Shape` too, but nobody checks it until the first call.
+
+```carla | fails
+concept Shape = T where (int) T.area();
+
+extend Shape for int { int size = fn(self) { self.* } }
+
+-- in main
+io.println("never here");
+```
+
+```output
+`.size` isn't of `Shape`: put it in an `extend int`
+```
+
+## More than one
+
+`+` joins concepts, in a function, in an `extend` and in a concept of its own:
+
+```carla
+concept Shape = T where (int) T.area();
+concept Named = T where (c_strz) T.name();
+concept Solid = Shape + Named;
+
+using Square = |int|;
+extend Shape + Named for Square {
+    int area = fn(self) { self->0.* * self->0.* }
+    c_strz name = fn(self) { "square" }
+}
+extend Shape for int { int area = fn(self) { self.* } }
+Square square_of = fn(int side) { return side,; }
+
+void show = fn<T: Solid>(T* it) { io.printf("% %\n", it.*.name(), it.*.area()); }
+int both = fn<A, B>(A: Shape a, B: Shape + Named b) { a.area() + b.area() }
+
+-- in main
+let s := square_of(3);
+show(&s);
+io.printf("%\n", both(1, s));
+```
+
+```output
+square 9
+10
+```
+
+The concept can also go beside the parameter, as in `both`. Say it in one of them, and it is valid for every `T` of the function.
+
+## Nothing, or only a mark
+
+`concept Any = T where _;` asks for nothing, so every type has it. A concept without `where` is a mark, like the `Send` and `Sync` of Rust: only a type with an `extend` for it has it, even if it's empty.
+
+```carla | fails
+concept Send = T;
+extend Send for int { }
+
+void give = fn<T: Send>(T _v) { io.println("given"); }
+
+-- in main
+give(5);
+give(2.5);
+```
+
+```output
+Type `float64` does not satisfy concept `Send`: there is no `extend Send for float64 {}`
+```
+
+## Footer
+`&&` goes between the methods of a `where`, and `+` between concepts.
+
+## References
+- What happens inside of the function|carla/generics
+- The concepts that already exist|stdlib/concepts
+
+# One function for every type {#generics}
+
+A function with `<T: Concept>` is compiled once, whatever the types that call it. The caller sends a hidden table with the size of `T` and the address of its methods, so ten types don't make the program ten times bigger.
+
+```carla
+concept Any = T where _;
+concept Order = T where (int) T.compare(T);
+extend Order for int { int compare = fn(self, int other) { self.* - other } }
+
+void swap_them = fn<T: Any>(T* a, T* b) { let old := a.*; a.* = b.*; b.* = old; }
+
+int bytes_of = fn<T: Any, U: Any>(T* _a, U* _b) { @sizeof(T) + @sizeof(U) }
+
+T most = fn<T: Order>(T* list, int count) {
+    let best := list[0];
+    let i := 1;
+    while i < count { if list[i].compare(best) > 0 { best = list[i]; } i++; }
+    best
+}
+
+-- in main
 let x := 1 as int8; let y := 2 as int8;
 swap_them(&x, &y);
 io.printf("% %\n", x, y);
 
 let wide := 5.0;
 io.printf("%\n", bytes_of(&x, &wide));
+
+let list := .[int; 4] { 3, 9, 4, 1 };
+io.printf("%\n", most(&list as int*, 4));
 ```
 
 ```output
-8 2.5
 2 1
+9
 9
 ```
 
-`T` comes from the arguments, so at least one parameter has to mention it. A number without an `as` takes the type of the other arguments. Inside the function, `T` is a type like any other: `@sizeof(T)`, `0 as T`, `alloc(...) as T*`.
+`T` comes from the arguments, so at least one parameter has to mention it. A number without an `as` takes the type of the other arguments.
 
-A generic function has an address too, one for each type:
+## What a T can do
 
-```carla
-void double_it = fn<T>(T* v) { v.* = v.* + v.*; }
+Inside of the function nobody knows which type `T` is. You can copy it, return it, keep it in a variable, walk a `T*`, ask for `@sizeof(T)`, call the methods of its concepts and pass it to another function that asks for the same or less. What needs the type itself is an error:
+
+```carla | fails
+concept Any = T where _;
+bool less = fn<T: Any>(T a, b) { a < b }
 
 -- in main
-let f := ::double_it<float64>;
-let v := 1.25;
-fn f(&v);
-io.printf("%\n", v);
+io.printf("%\n", less(1, 2));
 ```
 
 ```output
-2.5
+operator Lt doesn't apply to `T`: inside of the function only the methods of its concepts are known (e.g. `a.compare(b) < 0`, with `T: Ordered`)
 ```
+
+The same goes for `printf` of a `T`, a cast such as `0 as T`, `@typename(T)`, and a tuple or an array with a `T` inside. Ask for a method that does it: `Summed` of [concepts](stdlib/concepts) has `zero` and `plus`.
+
+## What it costs
+
+A call through the table for each method, one or two nanoseconds. It doesn't show in a sort of texts, and it does in a loop that only adds numbers. Where that matters, write the function for the type, or repeat it with [@for](carla/norn-control):
+
+```carla
+@for t in (int, float64) {
+    $t sum_all = fn($t* list, int count) {
+        let sum := 0 as $t;
+        let i := 0;
+        while i < count { sum += list[i]; i++; }
+        sum
+    }
+}
+
+-- in main
+let list := .[float64; 3] { 1.5, 2.0, 4.0 };
+io.printf("%\n", sum_all(&list as float64*, 3));
+```
+
+```output
+7.5
+```
+
+## The address
+
+Inside of a function that has the `T`, `::name<T>` is the address of another one. A call by address doesn't add the hidden table, so send it first, with `@vtable(T)`:
+
+```carla
+concept Shape = T where (int) T.area();
+extend Shape for int { int area = fn(self) { self.* * self.* } }
+
+void show_area = fn<T: Shape>(T* v) { io.printf("%\n", v.*.area()); }
+
+void later = fn<T: Shape>(T* v) {
+    let f := ::show_area<T>;
+    fn f(@vtable(T), v);
+}
+
+-- in main
+let side := 4;
+later(&side);
+```
+
+```output
+16
+```
+
+The table lasts as long as the call that brought it: don't keep its address.
 
 ## Footer
 A method can't have type parameters of its own: write it as a function. For a whole type that changes with `T`, use a [macro](carla/macros), as `VEC` and `MAP` of [containers](stdlib/containers) do.
@@ -946,80 +1121,6 @@ A method can't have type parameters of its own: write it as a function. For a wh
 ## References
 - Say what `T` has to do|carla/concepts
 - Function addresses|carla/fn-ref
-
-# Concepts
-
-A concept says what a type must be able to do, and the compiler checks it where you call the function. The error is about your type, not about line 40 of somebody's template.
-
-```carla
-concept Scalable = T where (int) T.twice && (int) T.half;
-
-extend int {
-    int twice = fn(self) { self.* * 2 }
-    int half = fn(self) { self.* / 2 }
-}
-
-extend int32 {
-    int twice = fn(self) { .(self.* as int) * 2 }
-    int half = fn(self) { .(self.* as int) / 2 }
-}
-
-int both = fn<T: Scalable>(T v) { v.twice() + v.half() }
-
--- in main
-let a := 10;
-let b := 20 as int32;
-io.printf("% %\n", both(a), both(b));
-```
-
-```output
-25 50
-```
-
-The value can be of any size, a tuple included, and as many parameters as you want can have the same concept. A concept also says what the methods receive, and `fn<T: A && B>` asks for two of them:
-
-```carla
-concept Shape = T where (int) T.area() && (bool) T.fits_in(T);
-
-using Box = |int, int, int|;
-extend Box {
-    int area = fn(self) { self->0.* * self->1.* }
-    bool fits_in = fn(self, Box other) { let o := &other; self->0.* <= o->0.* && self->1.* <= o->1.* }
-}
-Box make_box = fn(int w, h) { return w, h, 0; }
-
-bool same_place = fn<T: Shape>(T a, b) { a.fits_in(b) || b.fits_in(a) }
-
--- in main
-let small := make_box(2, 3);
-let big := make_box(4, 5);
-io.printf("% %\n", small.area(), same_place(small, big));
-```
-
-```output
-6 1
-```
-
-A type that lacks one of the functions doesn't compile:
-
-```carla | fails
-concept Scalable = T where (int) T.twice;
-int doubled = fn<T: Scalable>(T v) { v.twice() }
-
--- in main
-let flag := true;
-io.printf("%\n", doubled(flag));
-```
-
-```output
-Type `bool` does not satisfy concept `Scalable`: missing extended method `.twice`
-```
-
-## Footer
-The concept can also go beside the parameter: `fn<T>(T: Scalable v)`. The names after `where` are the methods, with what they return in parentheses.
-
-## References
-- The concepts that already exist|stdlib/concepts
 
 # Overloads
 
@@ -1098,7 +1199,7 @@ int 5
 ```
 
 ## Footer
-A `fn_ref` is only an address: the arguments aren't checked and the call gives no value back, so write the result through a pointer. There are no closures and no functions without a name, and an overloaded name has no single address. A [generic function](carla/generics) has one for each type: `::name<int>`.
+A `fn_ref` is only an address: the arguments aren't checked and the call gives no value back, so write the result through a pointer. There are no closures and no functions without a name, and an overloaded name has no single address. A function with a [concept](carla/generics) gives its address as `::name<T>`, inside of another one that has the `T`.
 
 # Declarations {#unfold}
 
@@ -1532,7 +1633,7 @@ io.printf("%\n", age_of(&p));
 
 # Types as values {#type-builtins}
 
-Code for any type needs the types of its parts. These builtins give them, usable where a type goes, so a generic container or a serializer doesn't need a list of cases.
+Code for any type needs the types of its parts. These builtins give them, usable where a type goes, so a macro that makes a container or a serializer doesn't need a list of cases. They need a real type, not the `T` of a [concept](carla/generics).
 
 ```carla
 using Person = |int `id:"id"`, byte `id:"age"`|;
@@ -2203,7 +2304,7 @@ It puts the indentation and the spaces in order, leaves at most one blank line a
 
 It is better to read these here than to find them at midnight. They are gaps of the alpha, not decisions of design.
 
-- **Methods** can't have type parameters. A [generic function](carla/generics) can.
+- **Methods** can't have type parameters. A [function](carla/generics) can.
 - **`let p := T { ... };`** with a tuple needs a group: `let p := .(T { ... });`. Arrays don't.
 - **Arrays inside tuples** can be measured, but not built. `@json(text, ptr)` can fill one that is in allocated memory.
 - **`@field(&p, ...)`** only works for the first member. Keep the pointer in a variable first.
@@ -2224,12 +2325,12 @@ The whole vocabulary fits in one page. If a word isn't here, it is the name of s
 | Keyword | Where |
 | --- | --- |
 | `let`, `var`, `const`, `mut` | [Variables and constants](carla/variables-and-constants); `mut self` in a method says to the reader that it changes the value |
-| `fn`, `return`, `dyn`, `varargs` | [Functions](carla/functions), [generic functions](carla/generics), [variadic functions](carla/variadics) |
+| `fn`, `return`, `dyn`, `varargs` | [Functions](carla/functions), [one for every type](carla/generics), [variadic functions](carla/variadics) |
 | `if`, `else`, `switch`, `case`, `default`, `where` | [If](carla/if), [switch](carla/switch), [concepts](carla/concepts) |
 | `for`, `while`, `repeat`, `break`, `continue` | [Loops](carla/loops) |
 | `defer` | [Defer](carla/defer) |
 | `using`, `ns_using`, `as`, `sizeof` | [Type names](carla/using) |
-| `extend`, `self` | [Extensions](carla/extend) |
+| `extend`, `self` | [Extensions](carla/extend); `extend Concept for Type` in [concepts](carla/concepts) |
 | `concept` | [Concepts](carla/concepts) |
 | `namespace`, `set_symbol!` | [Namespaces and symbols](carla/namespaces) |
 | `unfold`, `extern`, `export` | [Declarations](carla/unfold) |

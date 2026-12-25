@@ -181,7 +181,7 @@ final _carla = ProjectSection(
     ),
     (
       'Errors where you made them',
-      'A concept checks a generic call at the call. You read about your type, '
+      'A concept checks your type at the call. You read about your type, '
           "and not about line 40 of somebody's template.",
     ),
     (

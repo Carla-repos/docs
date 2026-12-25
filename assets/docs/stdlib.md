@@ -8,7 +8,7 @@ The standard library is plain Carla: you can open `~/.carla/libs` and read all o
 | [strings](stdlib/strings) | `string`, `heap_string`, `trim`, conversions |
 | [text](stdlib/text) | Search, cut, split and replace, in every kind of text |
 | [regex](stdlib/regex) | Regular expressions in linear time |
-| [numbers](stdlib/numbers) | The methods of the integers |
+| [numbers](stdlib/numbers) | The methods of the integers, and the order of the floats |
 | [math](stdlib/math) | Floats, equations, geometry, statistics, polynomials, matrices |
 | [random](stdlib/time-and-random) | Random numbers |
 
@@ -18,7 +18,7 @@ The standard library is plain Carla: you can open `~/.carla/libs` and read all o
 | [algo](stdlib/algo) | Sort and search |
 | [memory](stdlib/memory), [mem](stdlib/mem) | `alloc`, `dump`; copy, fill, compare |
 | [arena, nashj](stdlib/allocators) | Faster memory for many small things |
-| [concepts](stdlib/concepts) | `Ordered`, `Hashed`, `Text`, `Writer`... |
+| [concepts](stdlib/concepts) | `Ordered`, `Summed`, `Hashed`, `Text`, `Writer`... |
 | [errors](stdlib/errors) | The `error` type, `err()` and `what()` |
 | `json` | Runtime half of [@json](carla/json) |
 
@@ -302,7 +302,7 @@ The text is UTF-8, so `.` takes a whole letter. There are no references to a gro
 
 # numbers {#numbers}
 
-The integers of every size have the same methods, signed or not.
+The integers of every size have the same methods, signed or not. The floats have `equals`, `compare`, `zero` and `plus` here, and the rest in [math](stdlib/math).
 
 ```carla
 ..@import("numbers");
@@ -332,7 +332,7 @@ doesn't fit
 | Kind | Methods |
 | --- | --- |
 | Order | `min`, `max`, `clamp`, `compare`, `equals`, `abs_diff`, `lowest`, `highest` |
-| Arithmetic | `pow`, `gcd`, `lcm`, `sqrt`, `log2`, `log10`, `div_ceil`, `is_even`, `is_odd` |
+| Arithmetic | `plus`, `zero`, `pow`, `gcd`, `lcm`, `sqrt`, `log2`, `log10`, `div_ceil`, `is_even`, `is_odd` |
 | Bits | `count_ones`, `leading_zeros`, `trailing_zeros`, `rotate_left`, `rotate_right`, `swap_bytes`, `reverse_bits`, `bit`, `set_bit`, `clear_bit`, `flip_bit`, `size_bits` |
 | Overflow | `add_checked`, `sub_checked`, `mul_checked` give `\|value, ok\|`; `add_capped`, `sub_capped` stop at the limit |
 | Text | `to_hex`, `to_binary`, `to_base`, `digits` |
@@ -507,11 +507,39 @@ io.printf("% % %\n", sum_of(first, count), max_of(first, count), count_items(fir
 
 | The type needs | Functions |
 | --- | --- |
-| `<`: numbers | `sort`, `is_sorted`, `search`, `min_of`, `max_of` |
-| `compare` and `equals`: texts, or a type of yours | `sort_items`, `search_items` |
-| Nothing special | `sum_of`, `place_of`, `has_item`, `count_items`, `reverse_items` |
+| `Ordered`: `compare` and `equals` | `sort`, `sort_items`, `is_sorted`, `search`, `search_items`, `min_of`, `max_of` |
+| `Equal`: `equals` | `place_of`, `has_item`, `count_items` |
+| `Summed`: `zero` and `plus` | `sum_of` |
+| Nothing | `reverse_items` |
 
-`search` needs a sorted list. `sort_items` keeps the order of the items that are equal. `place_of` gives the count when the item isn't there.
+The numbers have all of them, and the texts, with [text](stdlib/text), all but `Summed`. `search` needs a sorted list. `sort_items` keeps the order of the items that are equal, and `sort` doesn't, but uses no other memory. `place_of` gives the count when the item isn't there.
+
+## A type of yours
+
+Give it the [concept](stdlib/concepts), and the same functions work:
+
+```carla
+..@import("algo");
+
+using Person = |int, c_strz|;
+extend Ordered for Person {
+    bool equals = fn(self, Person other) { let o := &other; self->0.* == o->0.* }
+    int compare = fn(self, Person other) { let o := &other; self->0.* - o->0.* }
+}
+extend Person { c_strz name = fn(self) { self->1.* } }
+Person person = fn(int age, c_strz name) { return age, name; }
+
+-- in main
+let people := alloc(3 * @sizeof(Person)) as Person*;
+people[0] = person(31, "Ana"); people[1] = person(17, "Lucas"); people[2] = person(25, "Bia");
+
+sort_items(people, 3 as ulong);
+io.printf("% % %\n", people[0].name(), people[1].name(), people[2].name());
+```
+
+```output
+Lucas Bia Ana
+```
 
 ## References
 - The same with all the cores|stdlib/parallel
@@ -563,7 +591,7 @@ Carla 5
 | Function | Does |
 | --- | --- |
 | `memcpy`, `memmove` | Copy; `memmove` when the two places overlap |
-| `memset`, `memzero` | Fill |
+| `memset`, `memzero` | Fill; the value is an `int`, a `byte`, a `char` or a `uint8` |
 | `memcmp`, `memeq` | Compare: which goes first, or only if they are equal |
 | `memchr`, `mem_find` | Look for a byte, or for a piece |
 | `strlen` | The size of any text |
@@ -639,16 +667,25 @@ The questions that the libraries ask about a type, ready for your functions. A t
 ```carla
 ..@import("concepts");
 ..@import("numbers");
-..@import("math");
 
 T biggest = fn<T: Ordered>(T a, b) { if a.compare(b) > 0 { return a; } b }
 
+T total = fn<T: Summed>(T* list, int count) {
+    let sum := T.zero();
+    let i := 0;
+    while i < count { sum = sum.plus(list[i]); i++; }
+    sum
+}
+
 -- in main
 io.printf("% %\n", biggest(3, 8), biggest(2.5, 1.5));
+let list := .[float64; 3] { 1.5, 2.0, 4.0 };
+io.printf("%\n", total(&list as float64*, 3));
 ```
 
 ```output
 8 2.5
+7.5
 ```
 
 | Concept | Asks for |
@@ -656,12 +693,14 @@ io.printf("% %\n", biggest(3, 8), biggest(2.5, 1.5));
 | `Equal` | `equals` |
 | `Ordered` | `equals` and `compare`, which gives less than 0, 0 or more than 0 |
 | `Hashed` | `equals` and `hash` |
+| `Summed` | `zero` and `plus` |
+| `Any`, `Bytes` | Nothing; `data` and `size`. They are in [mem](stdlib/mem) |
 | `Bounded` | `lowest`, `highest` |
 | `Number`, `Signed`, `Integer`, `Unsigned` | The methods of [numbers](stdlib/numbers) |
 | `Text`, `Printable` | `data` and `size`; `to_string` |
 | `Reader`, `Writer` | `read`; `write` |
 
-`numbers` gives them to the integers, `math` to the floats, and `text` to the texts.
+`numbers` gives them to the integers, and `Equal`, `Ordered` and `Summed` to the floats, which have the others in `math`. `text` gives them to the texts. For a type of yours, `extend Ordered for Point { }` checks that nothing is missing: see [concepts](carla/concepts).
 
 # errors
 
@@ -801,6 +840,7 @@ from a thread
 | --- | --- |
 | `thread` | `start(::f, pointer)`, `ok`, `join` to wait for its end, `detach` to forget it |
 | `parallel(count, ::f, pointer)` | Calls `f(pointer, from, to)` in every core until all of `0..count` is done |
+| `parallel_of(count, ::f<T>, @vtable(T), pointer)` | The same, for an `f` with a [concept](carla/generics) |
 | `workers` | Threads that stay and take jobs: `init(n)`, `run(::f, pointer)`, `wait`, `deinit` |
 | `mutex` | One at a time: `lock`, `try_lock`, `unlock` |
 | `rwlock` | Many read or one writes: `read`, `done_reading`, `write`, `done_writing` |
@@ -911,13 +951,14 @@ io.printf("%\n", is_sorted(list, count));
 
 | Function | With one thread | Measured gain |
 | --- | --- | --- |
-| `par_sort` | `sort` | 3.7x with 4 million numbers |
-| `par_sort_items` | `sort_items` | 2x with 2 million pairs |
-| `par_min_of`, `par_max_of` | `min_of`, `max_of` | 1.6x with 32 MB |
-| `par_sum_of`, `par_count_items`, `par_place_of` | `sum_of`, `count_items`, `place_of` | At most 1.3x with 32 MB |
+| `par_sort` | `sort` | 4x with 4 million numbers |
+| `par_sort_items` | `sort_items` | 4x with 2 million pairs |
+| `par_min_of`, `par_max_of` | `min_of`, `max_of` | 3.5x with 32 MB |
+| `par_sum_of` | `sum_of` | 4.5x with 32 MB |
+| `par_count_items`, `par_place_of` | `count_items`, `place_of` | 3x with 32 MB |
 | `par_mul(a, b)` of `parallel_math` | `a.mul(b)` | 5x with matrices of 800 x 800 |
 
-Measured on a Ryzen 5 4600G, with 6 cores and 12 threads. The ones that only read the list once are as fast as the memory, and more cores don't change that.
+Measured on a Ryzen 5 4600G, with 6 cores and 12 threads. The ones that only read the list once end up as fast as the memory, and more cores don't change that. The concepts that each one asks for are the same as in [algo](stdlib/algo).
 
 Starting the threads takes about a quarter of a millisecond, so small lists go to the version with one thread by themselves: less than 40 thousand items in the sorts, and 12 MB in the others.
 
@@ -1108,7 +1149,7 @@ pin 13 off
 | `SpiBus` | `begin()`, `end()`, `write(byte*, int)`, `exchange(byte*, int)` |
 | `I2cBus` | `write(uint8, byte*, int) -> bool`, `read(uint8, byte*, int) -> bool` |
 
-The types of [hal](stdlib/hal) have all of them, and `chip_clock` is its clock. Everything is chosen when compiling: a method is called directly, without a table.
+The types of [hal](stdlib/hal) have all of them, and `chip_clock` is its clock. The driver is compiled once, and gets the methods of each pin and bus in a [hidden table](carla/generics): two buses don't take twice the flash.
 
 These work with any HAL:
 
