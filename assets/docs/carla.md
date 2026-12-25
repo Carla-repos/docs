@@ -620,6 +620,92 @@ io.println(text);
 
 Inside the body of an `if` or of a loop, it runs at the end of that body, on every turn.
 
+# Panic {#panic}
+
+For what can't go on: an index that makes no sense, a state that shouldn't exist. `panic!` writes the reason and the place, and ends the program with the code 101. For an error that the caller can handle, [return it](stdlib/errors).
+
+```carla
+int percent = fn(int part, int all) {
+    if all == 0 { panic!("percent of nothing"); }
+    part * 100 / all
+}
+
+-- in main
+io.printf("%\n", percent(1, 4));
+io.printf("%\n", percent(1, 0));
+```
+
+```output
+25
+[exit 101]
+```
+
+The message goes to the standard error, with the file, the line and the column:
+
+```text
+panic at src/main.crl:5:19: percent of nothing
+```
+
+## A function that never panics
+
+A `nopanic!` function always comes back. If it panics, or anything that it calls does, the `defer`s on the way run and it returns zero:
+
+```carla
+void closing = fn(c_strz what) { io.printf("closing %\n", what); }
+
+int read_all = fn(int size) {
+    defer closing("the file");
+    if size > 100 { panic!("too big"); }
+    size * 2
+}
+
+int safe_read = fn(int size) nopanic! { read_all(size) + 1 }
+
+-- in main
+io.printf("%\n", safe_read(10));
+io.printf("%\n", safe_read(500));
+io.println("still here");
+```
+
+```output
+closing the file
+21
+closing the file
+0
+still here
+```
+
+It is made when compiling, with a second version of the functions that can panic. There is no table to unwind, it works in the microcontrollers, and a program without `nopanic!` pays nothing.
+
+The zero doesn't say if there was a panic or if the answer was really 0. When that matters, return `|T, bool|`, with `true` in the way that went well.
+
+## Before the end
+
+A function called `on_panic` receives the reason and the place:
+
+```carla
+void on_panic = fn(c_strz why, c_strz place) { io.printf("saving everything: %\n", why); }
+
+-- in main
+panic!("no more memory");
+```
+
+```output
+saving everything: no more memory
+[exit 101]
+```
+
+## On a board
+
+| Board | What happens |
+| --- | --- |
+| ESP32 | Writes the message and restarts |
+| STM32 | Writes the message to the serial port and stops there |
+| Arduino Uno | Stops there, with the interrupts off and without a message. Use `on_panic` to write it |
+
+## Footer
+A panic inside a library that was already compiled can't be stopped. A function called by its address from a `nopanic!` has to be `nopanic!` too, and the compiler says so.
+
 # Tuples
 
 Carla has no `struct` or `union`. A tuple groups data in declaration order, with a layout that you can predict and measure.
@@ -771,7 +857,7 @@ extend int {
 }
 
 -- in main
-let p := Person.make(14, "Lucas");     -- no self: called on the type
+let p := Person.make(17, "Lucas");     -- no self: called on the type
 p.birthday();
 p.show();
 Person.show(&p);                        -- the same call, written out
@@ -780,8 +866,8 @@ io.printf("%\n", 21::twice());
 ```
 
 ```output
-Lucas is 15
-Lucas is 15
+Lucas is 18
+Lucas is 18
 Ana is 3
 42
 ```
@@ -808,6 +894,59 @@ io.printf("%\n", a.sum());
 6
 ```
 
+# Generic functions {#generics}
+
+One function for every type. The compiler makes a version for each type that you call it with, so it costs the same as writing them all by hand.
+
+```carla
+T biggest = fn<T>(T a, b) { if a > b { return a; } b }
+
+void swap_them = fn<T>(T* a, T* b) { let old := a.*; a.* = b.*; b.* = old; }
+
+int bytes_of = fn<T, U>(T* a, U* b) { @sizeof(T) + @sizeof(U) }
+
+-- in main
+io.printf("% %\n", biggest(3, 8), biggest(2.5, 1.5));
+
+let x := 1 as int8; let y := 2 as int8;
+swap_them(&x, &y);
+io.printf("% %\n", x, y);
+
+let wide := 5.0;
+io.printf("%\n", bytes_of(&x, &wide));
+```
+
+```output
+8 2.5
+2 1
+9
+```
+
+`T` comes from the arguments, so at least one parameter has to mention it. A number without an `as` takes the type of the other arguments. Inside the function, `T` is a type like any other: `@sizeof(T)`, `0 as T`, `alloc(...) as T*`.
+
+A generic function has an address too, one for each type:
+
+```carla
+void double_it = fn<T>(T* v) { v.* = v.* + v.*; }
+
+-- in main
+let f := ::double_it<float64>;
+let v := 1.25;
+fn f(&v);
+io.printf("%\n", v);
+```
+
+```output
+2.5
+```
+
+## Footer
+A method can't have type parameters of its own: write it as a function. For a whole type that changes with `T`, use a [macro](carla/macros), as `VEC` and `MAP` of [containers](stdlib/containers) do.
+
+## References
+- Say what `T` has to do|carla/concepts
+- Function addresses|carla/fn-ref
+
 # Concepts
 
 A concept says what a type must be able to do, and the compiler checks it where you call the function. The error is about your type, not about line 40 of somebody's template.
@@ -825,7 +964,7 @@ extend int32 {
     int half = fn(self) { .(self.* as int) / 2 }
 }
 
-int both = fn<T>(T: Scalable v) { v.twice() + v.half() }
+int both = fn<T: Scalable>(T v) { v.twice() + v.half() }
 
 -- in main
 let a := 10;
@@ -837,11 +976,35 @@ io.printf("% %\n", both(a), both(b));
 25 50
 ```
 
+The value can be of any size, a tuple included, and as many parameters as you want can have the same concept. A concept also says what the methods receive, and `fn<T: A && B>` asks for two of them:
+
+```carla
+concept Shape = T where (int) T.area() && (bool) T.fits_in(T);
+
+using Box = |int, int, int|;
+extend Box {
+    int area = fn(self) { self->0.* * self->1.* }
+    bool fits_in = fn(self, Box other) { let o := &other; self->0.* <= o->0.* && self->1.* <= o->1.* }
+}
+Box make_box = fn(int w, h) { return w, h, 0; }
+
+bool same_place = fn<T: Shape>(T a, b) { a.fits_in(b) || b.fits_in(a) }
+
+-- in main
+let small := make_box(2, 3);
+let big := make_box(4, 5);
+io.printf("% %\n", small.area(), same_place(small, big));
+```
+
+```output
+6 1
+```
+
 A type that lacks one of the functions doesn't compile:
 
 ```carla | fails
 concept Scalable = T where (int) T.twice;
-int doubled = fn<T>(T: Scalable v) { v.twice() }
+int doubled = fn<T: Scalable>(T v) { v.twice() }
 
 -- in main
 let flag := true;
@@ -853,7 +1016,10 @@ Type `bool` does not satisfy concept `Scalable`: missing extended method `.twice
 ```
 
 ## Footer
-For now the value has to fit in a machine word. To use a concept with a tuple, extend a pointer to it (`using SquareRef = Square*;`).
+The concept can also go beside the parameter: `fn<T>(T: Scalable v)`. The names after `where` are the methods, with what they return in parentheses.
+
+## References
+- The concepts that already exist|stdlib/concepts
 
 # Overloads
 
@@ -932,7 +1098,7 @@ int 5
 ```
 
 ## Footer
-A `fn_ref` is only an address: the arguments aren't checked and the call gives no value back, so write the result through a pointer. There are no closures and no functions without a name, and an overloaded name has no single address.
+A `fn_ref` is only an address: the arguments aren't checked and the call gives no value back, so write the result through a pointer. There are no closures and no functions without a name, and an overloaded name has no single address. A [generic function](carla/generics) has one for each type: `::name<int>`.
 
 # Declarations {#unfold}
 
@@ -1055,7 +1221,7 @@ int max_of = fn(int a, b) { if a > b { a } else { b } }
     int get_ ## name = fn() { value }      -- `##` joins two names
     c_strz name ## _text = fn() { #name }  -- `#` makes a text
 }
-GETTER(age, 14)
+GETTER(age, 17)
 
 @define CONST(p: |identifier, literal|) { const p::0 := p::1; }
 CONST(|answer, 42|)
@@ -1069,7 +1235,7 @@ io.printf("% % % %\n", get_age(), age_text(), answer, COUNT(1, 2, 3));
 
 ```output
 3 8
-14 age 42 3
+17 age 42 3
 ```
 
 | Kind | Takes |
@@ -1278,7 +1444,7 @@ Notes are `key:"value"` pairs separated by spaces, like the struct tags of Go. B
 
 ```carla
 using Person = |int `id:"id" json:"user_id"`, byte `id:"age" json:"years"`|;
-Person make = fn() { 7, 14 as byte }
+Person make = fn() { 7, 17 as byte }
 
 -- in main
 let p := make();
@@ -1291,8 +1457,8 @@ io.printf("% %\n", user_id, years);
 ```
 
 ```output
-7 14
-7 14
+7 17
+7 17
 ```
 
 ## References
@@ -1346,7 +1512,7 @@ no xml
 
 ```carla
 using Person = |int `id:"id"`, byte `id:"age"`|;
-Person make = fn() { 7, 14 as byte }
+Person make = fn() { 7, 17 as byte }
 
 byte age_of = fn(Person* p) { return @field(p, "id", "age"); }
 void set_age = fn(Person* p) { @field(p, "id", "age") = 30; }
@@ -1372,7 +1538,7 @@ Code for any type needs the types of its parts. These builtins give them, usable
 using Person = |int `id:"id"`, byte `id:"age"`|;
 
 -- in main
-let p := .(Person { 7, 14 });
+let p := .(Person { 7, 17 });
 @typeof(p) copy = p;
 @fieldtype(Person, 1) age = 30 as byte;
 @elemtype(int32*) n = 5 as int32;
@@ -1408,7 +1574,7 @@ Person {
 using Person = |int `id:"id"`, byte `id:"age"`|;
 
 -- in main
-let p := .(Person { 7, 14 });
+let p := .(Person { 7, 17 });
 let name := "age";
 
 let set  := @setfield(&p, "id", name, 30 as byte);
@@ -1437,7 +1603,7 @@ using Person = |int `id:"id" json:"user_id"`, byte `id:"age"`,
                 Address `json:"address"`, int `json:"-"`|;
 
 Person make = fn() {
-    7, 14 as byte, Address { "Main \"St\""::to_string(), 12 as uint16 }, 999
+    7, 17 as byte, Address { "Main \"St\""::to_string(), 12 as uint16 }, 999
 }
 
 -- in main
@@ -1453,7 +1619,7 @@ io.println(list);
 ```
 
 ```output
-{"user_id":7,"age":14,"address":{"street":"Main \"St\"","number":12}}
+{"user_id":7,"age":17,"address":{"street":"Main \"St\"","number":12}}
 [1,-2,3]
 ```
 
@@ -1480,7 +1646,7 @@ using Address = |string `json:"street"`, uint16 `json:"number"`|;
 using Person = |int `json:"user_id"`, byte `id:"age"`, Address `json:"address"`|;
 
 -- in main
-let text := "{\"age\": 14, \"address\": {\"street\": \"Main St\", \"number\": 12}, \"user_id\": 7}";
+let text := "{\"age\": 17, \"address\": {\"street\": \"Main St\", \"number\": 12}, \"user_id\": 7}";
 
 if let p, ok, error, at := @json(text, Person); ok {
     let again := @json(p);
@@ -1495,7 +1661,7 @@ if let _, ok, error, at := @json("{\"age\": 300}", Person); !ok {
 ```
 
 ```output
-{"user_id":7,"age":14,"address":{"street":"Main St","number":12}}
+{"user_id":7,"age":17,"address":{"street":"Main St","number":12}}
 byte 8: the number doesn't fit in the type
 ```
 
@@ -1616,7 +1782,7 @@ Conditions are Lua expressions, evaluated by Runa with the definitions of `core/
 | Name | Holds |
 | --- | --- |
 | `arch` | `x86_64`, `aarch64`, `xtensa_lx7`, `avr`, `llvm`... |
-| `os` | `Linux`, `Windows`, `Darwin`, `NO_OS`... |
+| `os` | `Linux`, `Windows`, `Darwin`, `"android"`, `NO_OS`... |
 | `larch` | With `-t llvm`, the machine chosen by `--larch` |
 | `chip` | With `--larch` and a chip, its name |
 | `libc` | `gnu` when the program links the one of the system, or else `none` |
@@ -1712,10 +1878,160 @@ io.printf("% %\n", reg_ok[vreg, xmm0, 128, u32, 2], reg_ok[vreg, xmm0, 128, u32,
 ```
 
 ## Footer
-The compiler doesn't reserve the registers that you name: between two of your lines it may use them too. To build the first example, add the override of the [Sake docs](sake/override) to your project.
+The compiler doesn't reserve the registers that you name: between two of your lines it may use them too. For pins, serial, SPI and I2C with names, there is [hal](stdlib/hal).
 
 ## References
 - Chips and cores|morgana/microcontrollers
+
+# Volatile {#volatile}
+
+For memory that changes without your code: a register of the hardware, or a variable that an interrupt writes. Without `volatile!` the compiler may read it once and keep the value forever.
+
+```carla
+void wait_ready = fn(uint8* status) volatile! {
+    while status.* == 0 {}                -- read again in each turn
+}
+
+int read_twice = fn(int* sensor) {
+    let first := 0;
+    let second := 0;
+    volatile! {                            -- or only a piece of the function
+        first = sensor.*;
+        second = sensor.*;
+    }
+    first + second
+}
+
+-- in main
+let status := 1 as uint8;
+wait_ready(&status);
+let sensor := 21;
+io.printf("%\n", read_twice(&sensor));
+```
+
+```output
+42
+```
+
+Each read and each write through a pointer is done, once, and in the order that you wrote it. A variable of the function counts when you take its address with `&`.
+
+It goes after the parameters, and can be together with [nopanic!](carla/panic): `fn() volatile! nopanic! { ... }`. The functions that it calls aren't volatile, unless they say so.
+
+## Footer
+It says nothing about other threads or cores: the processor may still show them the writes in another order. That is what [atomics](carla/atomics) are for.
+
+## References
+- Registers and hardware|carla/registers
+
+# Atomics {#atomics}
+
+A number that two threads change at the same time loses changes, because `n += 1` is a read, a sum and a write. An `atomic!` is one operation that nobody sees half done.
+
+```carla
+..@import("threads");
+
+void work = fn(int* n) {
+    let i := 0;
+    while i < 100000 { let _old := atomic! add(n, 1); i++; }
+}
+
+-- in main
+let total := 0;
+let a := thread.start(::work, &total);
+let b := thread.start(::work, &total);
+a.join();
+b.join();
+io.printf("%\n", total);
+```
+
+```output
+200000
+```
+
+| Operation | Does |
+| --- | --- |
+| `atomic! load(p)` | Reads |
+| `atomic! store(p, v)` | Writes. Gives nothing back |
+| `atomic! swap(p, v)` | Writes, and gives what was there |
+| `atomic! add(p, v)`, `sub`, `and`, `or`, `xor` | Changes, and gives what was there **before** |
+| `atomic! cas(p, old, new)` | Writes `new` only if there was `old`. It did it when what it gives is equal to `old` |
+| `atomic! fence()` | Puts the reads and writes around it in order |
+| `atomic! pause()` | Tells the processor that this loop is only waiting |
+
+`p` points to an integer of up to 64 bits, or to another pointer. Where the processor has an instruction for it, that is all there is: `lock xadd` on x86_64, `ldadd` on ARM64.
+
+`cas` makes any other operation. This one keeps the biggest number:
+
+```carla
+void biggest = fn(int* p, int v) {
+    let was := atomic! load(p);
+    while v > was {
+        let now := atomic! cas(p, was, v);
+        if now == was { return; }          -- it was us
+        was = now;                          -- somebody else changed it: look again
+    }
+}
+
+-- in main
+let top := 5;
+biggest(&top, 9);
+biggest(&top, 7);
+io.printf("%\n", top);
+```
+
+```output
+9
+```
+
+## The order of the memory
+
+A processor may let other cores see your writes in another order. The last argument says how much of that you accept. Without it you get `.seq_cst`, the strongest one, which is always right:
+
+| Order | Promises |
+| --- | --- |
+| `.monotonic` | Only this number is safe. For counters that nobody waits for. Not in `fence` |
+| `.acquire` | What comes after it stays after. To read a flag, or to take a lock. Not in `store` |
+| `.release` | What comes before it stays before. To write the flag, or to give the lock back. Not in `load` |
+| `.acq_rel` | The two. Not in `load` nor `store` |
+| `.seq_cst` | The two, and every thread sees the same order. The default |
+
+```carla
+..@import("threads");
+using Post = |int, int|;                       -- a value, and whether it's ready
+
+void writer = fn(Post* p) {
+    p->0.* = 42;
+    atomic! store(p->1, 1, .release);          -- who sees the 1 also sees the 42
+}
+
+Post empty = fn() { return 0, 0; }
+
+-- in main
+let post := empty();
+let p := &post;
+let t := thread.start(::writer, p);
+while atomic! load(p->1, .acquire) == 0 { atomic! pause(); }
+io.printf("%\n", p->0.*);
+t.join();
+```
+
+```output
+42
+```
+
+An order that makes no sense for the operation doesn't compile.
+
+## What it doesn't do
+
+- **Two in a row aren't one.** Between a `load` and a `store`, another thread can go in. Use `cas`, or a `mutex` of [threads](stdlib/threads).
+- **It is for memory, not for registers of the hardware.** A timer keeps counting between the read and the write of an `add`. On the Arduino Uno, one bit of a port is safe (`atomic! or(port, 32);`), because that is a single `sbi` or `cbi`. The other operations turn the interrupts off, which stops an interrupt and not the hardware.
+
+## Footer
+On the Uno, `cas` goes up to 32 bits, and on the ESP32 every operation is of 32 bits. The result has to be used, or thrown away with `let _old := ...`.
+
+## References
+- Threads, locks and channels|stdlib/threads
+- What Morgana makes of it|morgana/atomics
 
 # Targets {#targets}
 
@@ -1887,18 +2203,18 @@ It puts the indentation and the spaces in order, leaves at most one blank line a
 
 It is better to read these here than to find them at midnight. They are gaps of the alpha, not decisions of design.
 
-- **Concepts** only accept values that fit in a machine word, and a function can't have two parameters with the same concept.
+- **Methods** can't have type parameters. A [generic function](carla/generics) can.
 - **`let p := T { ... };`** with a tuple needs a group: `let p := .(T { ... });`. Arrays don't.
 - **Arrays inside tuples** can be measured, but not built. `@json(text, ptr)` can fill one that is in allocated memory.
 - **`@field(&p, ...)`** only works for the first member. Keep the pointer in a variable first.
 - **Tuple types written inline in a builtin**, as in `@sizeof(|int, byte|)`, are split at the comma. Name the type with `using`.
-- **Comparisons inside a returned tuple** (`x, x > 2`) fail to build. Return `true` / `false` from an `if`.
 - **Bits of a register** (`reg[mem, 0x2000, 32, 0..3]`) are only written with `=` and a binary literal, and read with `.*`.
 - **`half` and `float16`**, like `short` and `int16`, are different names: going from one to the other needs `as`.
 - **Files that import each other** have to do it with `..@import`, not with a name.
-- **AVR** needs two lines in the `Sake` of the project, see [override a step](sake/override).
-- **Floating point** works on x86_64 and through LLVM, not on AVR or Xtensa. `float16` needs a processor with F16C, and concepts don't accept floats. There is no math library yet: declare the functions of C with `extern` and build with `-l shared:m`.
+- **Floating point** works on x86_64 and through LLVM, not on AVR or Xtensa. `float16` needs a processor with F16C.
 - **Numbers of more than 64 bits** can't be arguments of a C function. On Windows they haven't been tested yet.
+- **`nopanic!`** gives zero after a panic, without saying that there was one. Return `|T, bool|` when that matters.
+- **`atomic!` in a register of the hardware** compiles, but is only safe as described in [atomics](carla/atomics).
 - **Common global names** such as `c`, `i` or `total` can clash with local variables of the standard library: the error points to a file of `~/.carla/libs`.
 
 # Every word of the language {#words}
@@ -1908,7 +2224,7 @@ The whole vocabulary fits in one page. If a word isn't here, it is the name of s
 | Keyword | Where |
 | --- | --- |
 | `let`, `var`, `const`, `mut` | [Variables and constants](carla/variables-and-constants); `mut self` in a method says to the reader that it changes the value |
-| `fn`, `return`, `dyn`, `varargs` | [Functions](carla/functions), [variadic functions](carla/variadics) |
+| `fn`, `return`, `dyn`, `varargs` | [Functions](carla/functions), [generic functions](carla/generics), [variadic functions](carla/variadics) |
 | `if`, `else`, `switch`, `case`, `default`, `where` | [If](carla/if), [switch](carla/switch), [concepts](carla/concepts) |
 | `for`, `while`, `repeat`, `break`, `continue` | [Loops](carla/loops) |
 | `defer` | [Defer](carla/defer) |
@@ -1921,6 +2237,10 @@ The whole vocabulary fits in one page. If a word isn't here, it is the name of s
 | `constexpr`, `runa` | [Compile-time targets](carla/constexpr) |
 | `reg`, `reg_ok` | [Registers and hardware](carla/registers) |
 | `syscall!` | [Low level](carla/low-level) |
+| `panic!`, `nopanic!` | [Panic](carla/panic) |
+| `volatile!` | [Volatile](carla/volatile) |
+| `atomic!` | [Atomics](carla/atomics) |
+| `thread!` | What [threads](stdlib/threads) is made of on Linux: use the library |
 | `true`, `false`, `nil`, `nullptr`, `_` | [Literals](carla/literals); `_` ignores a value, or returns nothing |
 
 | Builtin | Where |

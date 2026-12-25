@@ -2,10 +2,10 @@
 
 Morgana turns a small text language into machine code. It is the reason why Carla builds in a fraction of a second, without gigabytes of LLVM on your disk, and you can use it for your own language.
 
-- **Small.** The whole language is on this page: about 50 instructions, with one shape, `name = instruction operands`.
+- **Small.** The whole language is on this page: about 60 instructions, with one shape, `name = instruction operands`.
 - **Text in, binary out.** Generate it with `printf`, read it with your eyes, debug it with a text editor.
 - **Typed.** The parser refuses a wrong pointer, a tuple of the wrong shape or a float where an integer goes, and tells you the line.
-- **Optimized.** On x86_64 it has its own optimizer and register allocator. The benchmarks of the home page are its output.
+- **Optimized.** It has its own optimizer and register allocator. The benchmarks of the home page are its output.
 - **Layout is not your problem.** You give types; sizes, padding, stack slots and calling conventions belong to the backend.
 
 ```morgana file:main.morg
@@ -135,7 +135,7 @@ A function that returns something has to be collected (`x = call f()`), and a `v
 
 ## Function pointers
 
-`ptr_to` takes the address of a function. The signature isn't known in an indirect call, so the return type is written in it:
+`ptr_to` takes the address of a function, also of one that is only declared with `unfold` so far. The signature isn't known in an indirect call, so the return type is written in it:
 
 ```morgana file:main.morg
 i64 twice(i64) {
@@ -305,6 +305,111 @@ void _start() {
 }
 ```
 
+# Atomic operations {#atomics}
+
+Threads that share a number need an operation that can't be cut in the middle. You write one instruction, and each backend uses the best one of its processor.
+
+```morgana file:main.morg
+export void _start() {
+  n = alloc i64
+  store n 40
+  p = ptr_to n
+  before = atomic add i64 p, 5          # gives what was there: 40
+  old = atomic cas i64 p, 45, 7         # there was 45, so now there is 7
+  atomic store release i64 p, 9
+  now = atomic load acquire i64 p       # 9
+  a = add before, old                   # 85
+  code = add a, now                     # 94
+  r = syscall 60, code
+}
+```
+
+```output
+[exit 94]
+```
+
+| Instruction | Meaning |
+| --- | --- |
+| `x = atomic load T p` | Read |
+| `atomic store T p, v` | Write |
+| `x = atomic swap T p, v` | Write, and give what was there |
+| `x = atomic add T p, v` | Also `sub`, `and`, `or`, `xor`. Gives what was there |
+| `x = atomic cas T p, a, b` | Write `b` if there was `a`. It did it when `x` is equal to `a` |
+| `atomic fence` | Order the memory around it |
+| `atomic pause` | Inside a loop that waits |
+
+`T` is an integer or a `ptr`. The optimizer moves nothing across an atomic operation, and joins or removes none.
+
+## Orders
+
+The order goes after the operation, as in `x = atomic add monotonic i64 p, 1`. They are the ones of C++ and LLVM:
+
+| Order | Promises |
+| --- | --- |
+| `monotonic` | Only this value is atomic. Not for `fence` |
+| `acquire` | What comes after stays after. Not for `store` |
+| `release` | What comes before stays before. Not for `load` |
+| `acq_rel` | The two. Not for `load` nor `store` |
+| `seq_cst` | The two, in one order for all the threads. The default |
+
+A `cas` that doesn't write has only the part of the load.
+
+## What comes out
+
+| Backend | Bits | Instructions |
+| --- | --- | --- |
+| `x86_64` | 8 to 64 | `lock xadd`, `xchg`, `lock cmpxchg`. When nobody reads the result, `lock add` and the others |
+| `aarch64` | 8 to 64 | `ldadd`, `swp`, `cas` and the others of ARMv8.1, or a loop of `ldxr` / `stxr` on the older ones. The program asks when it starts; macOS always has them |
+| `xtensa_lx7` | 32 | A loop of `s32c1i` |
+| `avr_atmega328p` | 8 to 64, `cas` to 32 | The interrupts off. One bit of the registers 0x20 to 0x3F: `sbi` or `cbi` |
+| `llvm` | 8 to 64, or 32 on cores of 32 bits | What LLVM chooses |
+
+A weaker order costs less where the processor lets it: on x86_64 a `store` becomes a plain `mov`, on ARM64 the instruction loses its `a` or its `l`, and on Xtensa a `memw` goes away.
+
+## Threads
+
+On Linux, starting a thread changes the stack in the middle of a system call, so a `syscall` isn't enough. There are two instructions for it:
+
+| Instruction | Meaning |
+| --- | --- |
+| `id = thread start f, arg, stack_top, flags, id_address` | `clone`, and the new thread calls `f(arg)` |
+| `thread end stack, size` | Give the stack back and leave |
+
+On the other systems, declare their function with `extern`.
+
+## Footer
+On AVR, turning the interrupts off doesn't stop the hardware: a register that changes by itself, such as a timer, is only safe with `sbi` and `cbi`.
+
+## References
+- In Carla|carla/atomics
+
+# Volatile access {#volatile}
+
+The optimizer removes a read that it already did. For a register of the hardware, or memory that an interrupt changes, that is a bug, so you say it in the instruction.
+
+```morgana file:main.morg
+export void _start() {
+  port = alloc u8
+  p = ptr_to port
+  volatile storep u8 p, 1               # both writes are done
+  volatile storep u8 p, 3
+  a = volatile deref u8 p               # and both reads
+  b = volatile deref u8 p
+  sum = add a, b
+  code = cast i64 sum
+  r = syscall 60, code
+}
+```
+
+```output
+[exit 6]
+```
+
+Each one is done as many times as it's written, and in that order. A value bigger than a register of the machine takes more than one access.
+
+## Footer
+It says nothing about other cores: that is [atomic](morgana/atomics).
+
 # Every instruction {#instructions}
 
 One table to keep open while you write your code generator.
@@ -315,6 +420,9 @@ One table to keep open while you write your code generator.
 | `store x v`, `y = load x` | Write and read a slot |
 | `p = ptr_to x` | Address of a slot or of a function |
 | `y = deref T p`, `storep T p, v` | Read and write through a pointer |
+| `y = volatile deref T p`, `volatile storep T p, v` | The same, [never removed](morgana/volatile) |
+| `x = atomic add T p, v`... | [Atomic operations](morgana/atomics) |
+| `id = thread start ...`, `thread end ...` | [Threads of Linux](morgana/atomics) |
 | `y = move x` | Another name for a value |
 | `y = cast T x` | Conversion |
 | `t = pack {T, ...} a, ...`, `y = extract T t, i` | Build a tuple; read a member (not on x86_64 yet) |
@@ -383,12 +491,12 @@ The assembly stays in `out/asm.s`, which is the best way to see what the backend
 
 # Backends {#backends}
 
-A backend is called an extensor. Each one is a folder with its code generator, so a new architecture doesn't touch the others.
+A backend is called an extensor. Each one is a folder with its code generator, so a new architecture doesn't touch the others. They share the optimizer, which works on the text language before any of them.
 
 | Extensor | Output |
 | --- | --- |
-| `x86_64-linux`, `x86_64-windows` | Own code generator, with the optimizer |
-| `aarch64-linux`, `aarch64-windows`, `aarch64-android` | Own code generator |
+| `x86_64-linux`, `x86_64-windows` | PC |
+| `aarch64-linux`, `aarch64-windows`, `aarch64-android` | ARM64 |
 | `aarch64-darwin` | Apple Silicon, Mach-O. Cross-compiles from Linux |
 | `avr_atmega328p` | ATmega328P |
 | `xtensa_lx7` | ESP32, inside an ESP-IDF project |

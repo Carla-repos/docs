@@ -108,8 +108,8 @@ answer: 42
 With names or with positions, which start at 1:
 
 ```lua file:main.lua
-local dev = { name = "Lucas", age = 14 }
-dev.age = 15
+local dev = { name = "Lucas", age = 17 }
+dev.age = 18
 print(dev.name .. " is " .. dev.age)
 
 local colors = { "purple", "pink" }
@@ -117,7 +117,7 @@ print(colors[2])
 ```
 
 ```output
-Lucas is 15
+Lucas is 18
 pink
 ```
 
@@ -231,7 +231,7 @@ int main(void) {
     runa_push_function(runa, "double_it", (runa_callback)double_it, 1);
 
     runa_push_field(runa, "name", make_string("Lucas"));
-    runa_push_field(runa, "age", make_integer(14));
+    runa_push_field(runa, "age", make_integer(17));
     runa_push_table(runa, "dev", 2);                           // takes the last 2 fields
 
     RunaValueFFI age = runa_loadstring(runa, "return double_it(21)\n");

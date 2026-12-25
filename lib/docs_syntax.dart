@@ -165,7 +165,12 @@ final carlaSyntax = LangSyntax(
     // places of the hardware: reg[io, 0x25, 8, 0..3]
     SyntaxRule(Tok.type, r'(?<=\breg(?:_ok)?\[)(?:reg|sreg|vreg|mem|io)\b'),
     SyntaxRule(Tok.constant, r'(?<=\breg(?:_ok)?\[[^\]\n]*)\b(?:ro|wo|rw)\b'),
-    SyntaxRule(Tok.special, r'\breg(?:_ok)?(?=\[)|\bsyscall!|\bset_symbol!'),
+    SyntaxRule(Tok.special, r'\breg(?:_ok)?(?=\[)|\b(?:syscall|set_symbol|atomic|volatile|panic|nopanic|thread)!'),
+    // the order of an atomic!: atomic! add(p, 1, .monotonic)
+    SyntaxRule(
+      Tok.constant,
+      r'(?<=[\s,(])\.(?:monotonic|acquire|release|acq_rel|seq_cst)\b',
+    ),
     SyntaxRule(
       Tok.directive,
       r'(?:\.\.)?@_?[A-Za-z]\w*|(?<!\w)[$#][A-Za-z_]\w*',
@@ -220,7 +225,15 @@ final morganaSyntax = LangSyntax(
     SyntaxRule(Tok.control, r'\b(?:br|brez|brnz|ret|call|call_indirect)\b'),
     SyntaxRule(
       Tok.special,
-      r'\b(?:syscall|(?:reg|sreg|vreg|io|mem)_(?:load|store|get|set))\b',
+      r'\b(?:syscall|atomic|volatile|(?:reg|sreg|vreg|io|mem)_(?:load|store|get|set))\b|\bthread(?= (?:start|end)\b)',
+    ),
+    SyntaxRule(
+      Tok.keyword,
+      r'(?<=\batomic )(?:swap|cas|fence|pause)\b|(?<=\bthread )(?:start|end)\b',
+    ),
+    SyntaxRule(
+      Tok.constant,
+      r'(?<=\batomic \w+ )(?:monotonic|acquire|release|acq_rel|seq_cst)\b',
     ),
     SyntaxRule(Tok.function, r'\b[A-Za-z_]\w*(?=\()|(?<=\bptr_to )\w+'),
     SyntaxRule(
