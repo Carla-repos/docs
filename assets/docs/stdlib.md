@@ -39,7 +39,7 @@ The standard library is plain Carla: you can open `~/.carla/libs` and read all o
 
 -- in main
 let name := "  Carla  "::to_string();
-name.trim();
+_ = name.trim();
 io.println(name);
 io.printf("% letters\n", name.len());
 ```
@@ -85,7 +85,7 @@ using Address = |string `id:"street"`, uint16 `id:"number"`|;
 using Person = |int `id:"id"`, c_strz `id:"name"`, byte, Address `id:"address"`|;
 
 -- in main
-let p := .(Person { 7, "Lucas", 17, .(Address { "Main St"::to_string(), 12 }) });
+let p := Person { 7, "Lucas", 17, Address { "Main St"::to_string(), 12 } };
 io.printf("%:#\n", p);
 
 let list := .[int; 3] { 1, 2, 3 };
@@ -173,7 +173,7 @@ io.printf("% bytes\n", count);
 ```carla
 -- in main
 let s := "metal  "::to_string();
-s.trim_right();
+_ = s.trim_right();
 io.println(s);
 io.printf("%\n", s.len());
 if strcmp_z("a", "a") == 0 : io.println("equal");
@@ -644,7 +644,7 @@ text[0] = 65 as byte;
 
 n.dump(a);
 io.printf("%\n", a.*.is_freed());
-let _moved := n.coalesce();               -- closes the gap: `b` moves
+_ = n.coalesce();                         -- closes the gap: `b` moves
 let now := b.*.raw();                     -- so ask for the address again
 io.printf("%\n", now[0]);
 n.destroy();
@@ -811,7 +811,7 @@ void part = fn(Job* j, int from, int to) {
     let sum := 0;
     let i := from;
     while i < to { sum += v[i]; i++; }
-    let _old := atomic! add(j->1, sum);        -- all of them change this one
+    _ = atomic! add(j->1, sum);                -- all of them change this one
 }
 Job job_of = fn(int* items) { return items, 0; }
 
@@ -898,7 +898,7 @@ CHANNEL(Numbers, int)
 
 void makes = fn(Numbers* c) {
     let i := 1;
-    while i <= 100 { let _ok := c.*.send(i); i++; }
+    while i <= 100 { _ = c.*.send(i); i++; }
     c.*.close();
 }
 

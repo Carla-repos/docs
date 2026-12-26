@@ -199,6 +199,23 @@ From the ones that bind less to the ones that bind more:
 
 `=`, `+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `|=`, `^=`, `<<=`, `>>=`, `++` and `--` are statements and not values, so an `=` never hides inside a condition.
 
+A function can be called only for what it does. If it returns something that nothing uses, the compiler gives a warning, and `_ =` says that it's on purpose:
+
+```carla
+int save = fn(c_strz name) { io.printf("saved %\n", name); 0 }
+
+-- in main
+_ = save("notes");
+defer _ = save("the end");
+```
+
+```output
+saved notes
+saved the end
+```
+
+`syscall!`, `atomic!` and the builtins, such as `@setfield`, give no warning.
+
 ```carla
 -- in main
 let flags := 0b0001;
@@ -259,7 +276,7 @@ Id next_id = fn(Id last) { .(last as int + 1) as Id }
 
 -- in main
 let id := next_id(41 as Id);
-let p := .(Point { 3, 4 });
+let p := Point { 3, 4 };
 io.printf("% %, % bytes\n", @typename(id), id as int, @sizeof(Point));
 io.printf("%\n", sizeof(int32));
 ```
@@ -416,7 +433,7 @@ Conditions must be `bool`: write `x != 0`, not `x`. That is one class of C bugs 
 
 ## Without a block
 
-`:` replaces the braces when the body is a single statement:
+`:` replaces the braces when the body is a single statement. In the `else` it's optional:
 
 ```carla
 -- in main
@@ -429,6 +446,29 @@ if x == 1 : io.println("one"); else if x == 5 : io.println("five"); else : io.pr
 not huge
 five
 ```
+
+## As a value
+
+An `if` with an `else` is an expression, and can go anywhere that one can. Only the branch that is chosen runs.
+
+```carla
+int sign = fn(int n) { return if n < 0 : -1 else if n == 0 : 0 else 1; }
+
+-- in main
+let age := 17;
+let kind := if age >= 18 : "adult" else "minor";
+io.printf("% %\n", kind, sign(-9));
+
+let total := 100 + if age > 12 { let extra := age * 2; extra } else { 0 };
+io.printf("% %\n", total, .(if age > 12 : 1 else 2) + 10);
+```
+
+```output
+minor -1
+134 11
+```
+
+Both branches need a value of the same type. A literal takes the type of the other branch, and `nullptr` the type of the other pointer. The value of an inline `else` goes on as far as it can, so group the `if` with `.( )` to use it in the middle of a calculation.
 
 ## With a binding
 
@@ -451,6 +491,69 @@ io.printf("%\n", n);
 negative number
 8
 ```
+
+## The same name again
+
+A `var` can take the name of any other variable of the function, also with another type. Names like `err` don't need a number at the end.
+
+```carla
+using File = |int|;
+extend File { void close = fn(self) { io.printf("closed %\n", self->0.*); } }
+
+|File, c_strz| open = fn(int id) { return File { id }, "ok"; }
+|int, bool| size_of = fn(File* f) { return f->0.* * 100, true; }
+
+void work = fn() unsafe! {
+    if var file, err := open(1); false {}
+    defer file.close();
+    if var size, err := size_of(&file); false {}      -- `err` was a `c_strz`, now it's a `bool`
+    io.printf("% %\n", size, err);
+
+    if var file, err := open(2); false {}             -- the first file is closed here
+    defer file.close();
+    io.println(err);
+}
+
+-- in main
+work();
+```
+
+```output
+100 1
+closed 1
+ok
+closed 2
+```
+
+- **It's another variable.** A pointer to the old one still points to the old one, and in an inner block the old one comes back at the end of the block.
+- **The `defer`s of the old one** that are in the same block run right after the new one has its value, and only once. In a `while var` or a `for var` they wait for the end of the block.
+- **It gives a warning,** that says the type before and after. `unsafe!;` at the top of a file turns it off in that file, and `fn() unsafe! { ... }` in one function. It turns off nothing else.
+
+A `let` never takes a name that is in use.
+
+## Together with nopanic!
+
+`unsafe!`, [nopanic!](carla/panic) and [volatile!](carla/volatile) go after the parameters, in any order and each one once:
+
+```carla
+|int, bool| half_of = fn(int x) { if x < 0 { panic!("negative"); } x / 2, true }
+|int, c_strz| read = fn(int x) { x, "ok" }
+
+int safe_half = fn(int n) nopanic! unsafe! {
+    if var value, err := read(n); false {}
+    if var value, err := half_of(value); false {}     -- no warning
+    value
+}
+
+-- in main
+io.printf("% %\n", safe_half(8), safe_half(-8));
+```
+
+```output
+4 0
+```
+
+`nopanic!` stops the panic, so the second call gives zero. `unsafe!` only turns the warning off: the code that is generated is the same.
 
 ## Footer
 `if var ...; false {}` is the idiom that destructures a tuple into the current scope.
@@ -720,7 +823,7 @@ void birthday = fn(Person* p) { p->0.* += 1; }
 let p := make();
 birthday(&p);
 
-let q := .(Person { 30, "Ana" });      -- built in place
+let q := Person { 30, "Ana" };         -- built in place
 
 if let age, name := p; true { io.printf("% %\n", name, age); }
 if let age, name := q; true { io.printf("% %\n", name, age); }
@@ -1639,7 +1742,7 @@ Code for any type needs the types of its parts. These builtins give them, usable
 using Person = |int `id:"id"`, byte `id:"age"`|;
 
 -- in main
-let p := .(Person { 7, 17 });
+let p := Person { 7, 17 };
 @typeof(p) copy = p;
 @fieldtype(Person, 1) age = 30 as byte;
 @elemtype(int32*) n = 5 as int32;
@@ -1675,7 +1778,7 @@ Person {
 using Person = |int `id:"id"`, byte `id:"age"`|;
 
 -- in main
-let p := .(Person { 7, 17 });
+let p := Person { 7, 17 };
 let name := "age";
 
 let set  := @setfield(&p, "id", name, 30 as byte);
@@ -2016,7 +2119,7 @@ io.printf("%\n", read_twice(&sensor));
 
 Each read and each write through a pointer is done, once, and in the order that you wrote it. A variable of the function counts when you take its address with `&`.
 
-It goes after the parameters, and can be together with [nopanic!](carla/panic): `fn() volatile! nopanic! { ... }`. The functions that it calls aren't volatile, unless they say so.
+It goes after the parameters, and can be together with [nopanic!](carla/panic): `fn() volatile! nopanic! { ... }`, and with [unsafe!](carla/if). The functions that it calls aren't volatile, unless they say so.
 
 ## Footer
 It says nothing about other threads or cores: the processor may still show them the writes in another order. That is what [atomics](carla/atomics) are for.
@@ -2033,7 +2136,7 @@ A number that two threads change at the same time loses changes, because `n += 1
 
 void work = fn(int* n) {
     let i := 0;
-    while i < 100000 { let _old := atomic! add(n, 1); i++; }
+    while i < 100000 { _ = atomic! add(n, 1); i++; }
 }
 
 -- in main
@@ -2128,7 +2231,7 @@ An order that makes no sense for the operation doesn't compile.
 - **It is for memory, not for registers of the hardware.** A timer keeps counting between the read and the write of an `add`. On the Arduino Uno, one bit of a port is safe (`atomic! or(port, 32);`), because that is a single `sbi` or `cbi`. The other operations turn the interrupts off, which stops an interrupt and not the hardware.
 
 ## Footer
-On the Uno, `cas` goes up to 32 bits, and on the ESP32 every operation is of 32 bits. The result has to be used, or thrown away with `let _old := ...`.
+On the Uno, `cas` goes up to 32 bits, and on the ESP32 every operation is of 32 bits. When the result doesn't matter, `atomic! add(n, 1);` alone is enough.
 
 ## References
 - Threads, locks and channels|stdlib/threads
@@ -2305,7 +2408,6 @@ It puts the indentation and the spaces in order, leaves at most one blank line a
 It is better to read these here than to find them at midnight. They are gaps of the alpha, not decisions of design.
 
 - **Methods** can't have type parameters. A [function](carla/generics) can.
-- **`let p := T { ... };`** with a tuple needs a group: `let p := .(T { ... });`. Arrays don't.
 - **Arrays inside tuples** can be measured, but not built. `@json(text, ptr)` can fill one that is in allocated memory.
 - **`@field(&p, ...)`** only works for the first member. Keep the pointer in a variable first.
 - **Tuple types written inline in a builtin**, as in `@sizeof(|int, byte|)`, are split at the comma. Name the type with `using`.
@@ -2339,6 +2441,7 @@ The whole vocabulary fits in one page. If a word isn't here, it is the name of s
 | `reg`, `reg_ok` | [Registers and hardware](carla/registers) |
 | `syscall!` | [Low level](carla/low-level) |
 | `panic!`, `nopanic!` | [Panic](carla/panic) |
+| `unsafe!` | [The same name again](carla/if) |
 | `volatile!` | [Volatile](carla/volatile) |
 | `atomic!` | [Atomics](carla/atomics) |
 | `thread!` | What [threads](stdlib/threads) is made of on Linux: use the library |
