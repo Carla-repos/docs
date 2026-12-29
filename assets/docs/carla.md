@@ -2188,6 +2188,33 @@ To change one field, the register is read, changed and written. If a `w1c` flag 
 
 A register where nothing else has to be kept isn't read first, and one bit alone is a single `sbi` or `cbi` on the Arduino Uno.
 
+## Functions of its own
+
+With [extend](carla/extend), a type of register has functions. `self` is the register itself, so what they write goes to the hardware, with the same care for the `w1c`:
+
+```carla file:src/main.crl | target:avr_atmega328p board:arduino
+using Status = reg[8] { 1: double_speed, 5: ro can_send, 6: w1c sent };
+const UCSR0A := reg[mem, 0xC0, Status];
+
+extend Status {
+    void wait = fn(self) { while !self.can_send {} }
+    void fast = fn(self) {
+        self.double_speed = true;
+        self.wait();
+    }
+    Status after_reset = fn() { return Status { double_speed: true }; }
+}
+
+@_start
+void main = fn() {
+    UCSR0A.fast();
+    UCSR0A = Status.after_reset();
+    while true {}
+}
+```
+
+`self.* = { .., double_speed: true };` changes many fields at once. A function without `self` belongs to the type: `Status.after_reset()`. Any `Status*` works in the same way, and `&UCSR0A` gives one.
+
 ## A copy
 
 `let r := UCSR0A;` is another name of the register: each use reads it. `UCSR0A.*` is what it has now, to look at many fields with only one read.
@@ -2206,7 +2233,7 @@ void main = fn() {
 ```
 
 ## Footer
-The value of a copy, or of `Control { ... }`, is only a number in the memory: there, `ro` and `w1c` don't mean anything. A write with `..` or to one field isn't one operation: if an interrupt changes the same register, turn the interrupts off around it.
+The value of a copy, or of `Control { ... }`, is only a number in the memory: there, `ro` and `w1c` don't mean anything, unless you go through a pointer to it. A function gets the address, so a register that isn't `mem` has none of its own. A write with `..` or to one field isn't one operation: if an interrupt changes the same register, turn the interrupts off around it.
 
 ## References
 - Peripherals|carla/peripherals
@@ -2268,6 +2295,40 @@ io.printf("%\n", dma != nullptr as Dma*);
 ```output
 1
 ```
+
+## Functions of its own
+
+`extend` gives functions to a peripheral, and all the ones of that type have them:
+
+```carla file:src/main.crl | target:avr_atmega328p board:arduino
+using Usart = reg {
+    0x0: status reg[8] { 5: ro can_send },
+    0x1: control reg[8] { 3: send, 4: receive },
+    0x4: baud uint16,
+    0x6: data uint8,
+};
+const USART0 := reg[mem, 0xC0, Usart];
+
+extend Usart {
+    void open = fn(self, uint16 baud) {
+        self.baud = baud;
+        self.control = { send: true, receive: true };
+    }
+    void put = fn(self, uint8 c) {
+        while !self.status.can_send {}
+        self.data = c;
+    }
+}
+
+@_start
+void main = fn() {
+    USART0.open(103);
+    USART0.put(65);
+    while true {}
+}
+```
+
+It also works for the types that `carla regs` writes: `extend chip.USART0_REGS { ... }`.
 
 ## An address of run time
 
@@ -2765,7 +2826,7 @@ It is better to read these here than to find them at midnight. They are gaps of 
 - **`@field(&p, ...)`** only works for the first member. Keep the pointer in a variable first.
 - **Tuple types written inline in a builtin**, as in `@sizeof(|int, byte|)`, are split at the comma. Name the type with `using`.
 - **Bits of a register** (`reg[mem, 0x2000, 32, 0..3]`) are only written with `=` and a binary literal, and read with `.*`. A type with [fields](carla/register-types) takes any value.
-- **A pointer to one register** (`Status*`) is memory, as any other pointer. For the hardware, use a pointer to a [block](carla/peripherals) or `reg[mem, address, Status]`.
+- **One bit through a pointer**, as in a function with `self`, is a read and a write, and not one instruction. `PORTB.led = true;`, by the name, is a single `sbi` on the Arduino Uno.
 - **`half` and `float16`**, like `short` and `int16`, are different names: going from one to the other needs `as`.
 - **Files that import each other** have to do it with `..@import`, not with a name.
 - **Floating point** works on x86_64 and through LLVM, not on AVR or Xtensa. `float16` needs a processor with F16C.
