@@ -595,6 +595,42 @@ unknown
 | `case let x where cond:` | Anything that passes the guard |
 | `default:` | Whatever is left |
 
+# Enums {#enum}
+
+A value that is one of a few names. In the machine it is a number, and in your code it can't be anything else by accident.
+
+```carla
+using Parity = enum { none, even = 2, odd };
+
+Parity other = fn(Parity p) {
+    switch p {
+        case .none: .none
+        case .even: .odd
+        default: .even
+    }
+}
+
+-- in main
+let p := Parity.even;
+if other(p) == .odd { io.println("odd"); }
+io.printf("% %\n", p as int, p != .none);
+```
+
+```output
+odd
+2 1
+```
+
+The first name is 0, and one without a number has the one before plus 1. `.even` takes the type of the place where it goes: an argument, a `return`, a comparison, a `case`. Where nothing says the type, as in `let p := .even;`, write `Parity.even`.
+
+A number isn't a `Parity`, nor the opposite: `as` goes from one to the other. It is a `uint8` in the memory if its values fit, and `enum[16] { ... }` asks for another size.
+
+## Footer
+`as` doesn't look if the number has a name, and the hardware can also give one that has none: a `switch` over it should have a `default`.
+
+## References
+- Registers with fields|carla/register-types
+
 # Loops
 
 Ranges for counting, `while let` for reading until something ends, and the C form when you need it. All of them compile to the same machine code as a hand-written loop.
@@ -2086,6 +2122,200 @@ io.printf("% %\n", reg_ok[vreg, xmm0, 128, u32, 2], reg_ok[vreg, xmm0, 128, u32,
 The compiler doesn't reserve the registers that you name: between two of your lines it may use them too. For pins, serial, SPI and I2C with names, there is [hal](stdlib/hal).
 
 ## References
+- Registers with fields|carla/register-types
+- Peripherals|carla/peripherals
+- Chips and cores|morgana/microcontrollers
+
+# Registers with fields {#register-types}
+
+The bits of a register can have names and types. You write once what the manual says, and the compiler does the shifts and the masks, and refuses what the hardware wouldn't take.
+
+```carla
+using Parity = enum { none, even = 2, odd };
+
+using Control = reg[8] {
+    0:     clock_edge,                                     -- one bit: a bool
+    1..=2: size { five, six, seven, eight } = .eight,      -- what it has after a reset
+    3:     stop { one, two },
+    4..=5: parity Parity,
+};
+
+-- in main
+let made := Control { parity: .odd, stop: .two };
+io.printf("% % %\n", made as uint8, made.parity == .odd, made.clock_edge);
+```
+
+```output
+62 1 0
+```
+
+A field is its bits, its name and, if you want, a type: an [enum](carla/enum), with a name or written there, or an unsigned integer. Without a type, one bit is a `bool` and more are a number.
+
+The type goes in the place of the size of a [register](carla/registers):
+
+```carla file:src/main.crl | target:avr_atmega328p board:arduino
+using Status = reg[8] { 1: double_speed, 5: ro can_send, 6: w1c sent, 7: ro received };
+using Control = reg[8] {
+    1..=2: size { five, six, seven, eight } = .eight,
+    3:     stop { one, two },
+    4..=5: parity { none, even = 2, odd },
+};
+
+const UCSR0A := reg[mem, 0xC0, Status];
+const UCSR0C := reg[mem, 0xC2, Control];
+
+@_start
+void main = fn() {
+    UCSR0C = { size: .eight, parity: .even };       -- one write: the others go to their reset
+    UCSR0C = { .., stop: .two };                    -- `..`: the others stay as they are
+    UCSR0C.parity = .none;                          -- only this one
+    UCSR0A.double_speed = true;
+    while !UCSR0A.can_send {}
+    while true {}
+}
+```
+
+| Before the name | Meaning |
+| --- | --- |
+| Nothing, or `rw` | Read and written |
+| `ro` | Only read: writing it is an error |
+| `wo` | Only written: reading it is an error, and so is `..`, because nobody knows what was there |
+| `w1c` | Writing a 1 does something, such as cleaning a flag, and a 0 does nothing |
+
+## The flags that you don't clean by accident
+
+To change one field, the register is read, changed and written. If a `w1c` flag was 1, writing it back would clean it, and you would lose it. Here a write that isn't about that flag has a 0 there: `UCSR0A.double_speed = true;` doesn't touch `sent`, and `UCSR0A.sent = true;` cleans it.
+
+A register where nothing else has to be kept isn't read first, and one bit alone is a single `sbi` or `cbi` on the Arduino Uno.
+
+## A copy
+
+`let r := UCSR0A;` is another name of the register: each use reads it. `UCSR0A.*` is what it has now, to look at many fields with only one read.
+
+```carla file:src/main.crl | target:avr_atmega328p board:arduino
+using Status = reg[8] { 4: ro frame_error, 5: ro can_send, 7: ro received };
+const UCSR0A := reg[mem, 0xC0, Status];
+
+@_start
+void main = fn() {
+    while true {
+        let now := UCSR0A.*;
+        if now.received && !now.frame_error {}
+    }
+}
+```
+
+## Footer
+The value of a copy, or of `Control { ... }`, is only a number in the memory: there, `ro` and `w1c` don't mean anything. A write with `..` or to one field isn't one operation: if an interrupt changes the same register, turn the interrupts off around it.
+
+## References
+- Peripherals|carla/peripherals
+- Enums|carla/enum
+
+# Peripherals {#peripherals}
+
+A peripheral is many registers from an address. `reg` without a size says where each one is, in bytes from the start.
+
+```carla file:src/main.crl | target:avr_atmega328p board:arduino
+using Status  = reg[8] { 1: double_speed, 5: ro can_send, 6: w1c sent, 7: ro received };
+using Control = reg[8] { 3: send, 4: receive };
+
+using Usart = reg {
+    0x0: status Status,
+    0x1: control Control,
+    0x4: baud uint16,
+    0x6: data uint8,
+};
+
+const USART0 := reg[mem, 0xC0, Usart];
+
+void open = fn(Usart* port, uint16 baud) {
+    port.baud = baud;
+    port.control = { send: true, receive: true };
+}
+
+void put = fn(Usart* port, uint8 c) {
+    while !port.status.can_send {}
+    port.data = c;
+}
+
+@_start
+void main = fn() {
+    open(USART0, 103);
+    put(USART0, 65);
+    while true {}
+}
+```
+
+`USART0` is a `Usart*`: a function takes it as any pointer, and works for all the ones of that kind. What is behind it is always the hardware, so each read and each write is done, in the order that you wrote.
+
+A register can be an integer, a type with [fields](carla/register-types) or another block, with `ro` or `wo` before its name. Many equal ones are a list, and `step` says the bytes from one to the next:
+
+```carla
+using Channel = reg { 0x0: control reg[32] { 0: enabled, 4: circular }, 0x4: count uint32 };
+using Dma = reg { 0x0: status uint32, 0x8: channels .[Channel; 7] step 0x14 };
+
+void start = fn(Dma* dma, uint n, uint32 count) {
+    dma.channels[n].count = count;
+    dma.channels[n].control.enabled = true;
+}
+
+-- in main
+let dma := reg[mem, 0x40020000, Dma];      -- only its address: nothing is read here
+io.printf("%\n", dma != nullptr as Dma*);
+```
+
+```output
+1
+```
+
+## An address of run time
+
+The address of a `reg[mem, ...]` can be any expression. With a block, it gives the pointer:
+
+```carla
+using Port = reg { 0x0: mode uint32, 0x14: output uint32 };
+
+-- in main
+let n := 2;
+let port := reg[mem, 0x40020000 + n * 0x400, Port];     -- GPIOC of an STM32F4
+io.printf("%\n", port == reg[mem, 0x40020800, Port]);
+```
+
+```output
+1
+```
+
+## From the file of the manufacturer
+
+You don't have to write them. `carla regs` reads the file that describes the chip, an SVD (ARM, RISC-V, ESP32) or an ATDF (AVR), and writes the Carla code with the names of the manual:
+
+```shell
+carla regs --file ATmega328P.atdf --output src/chip.crl
+carla regs --file STM32F103xx.svd --only USART1,GPIOA --output src/chip.crl
+```
+
+```carla file:src/main.crl | save
+const chip := @import("./chip.crl");
+
+void open = fn() {
+    chip.USART0.UBRR0 = 103;
+    chip.USART0.UCSR0C = { UCSZ0: 3, UPM0: .DISABLED };
+    chip.USART0.UCSR0B = { TXEN0: true };
+}
+```
+
+| Flag | What it does |
+| --- | --- |
+| `--file`, `-f` | The SVD or the ATDF |
+| `--only`, `-n` | Only these peripherals, with a comma between them |
+| `--output`, `-o` | Where to write. Without it, the code goes to the terminal |
+
+## Footer
+The code is as good as the file. Many, as the ones of ST, don't say which flags are cleaned by a write: look at the manual and add the `w1c`. For AVR, `carla regs` already knows the flags of the classic ATmega.
+
+## References
+- Registers with fields|carla/register-types
 - Chips and cores|morgana/microcontrollers
 
 # Inline assembly {#asm}
@@ -2408,6 +2638,7 @@ workspace/
 | `carla build` | Compiles, with [these flags](carla/build) |
 | `carla upload` | Flashes a microcontroller (`-t` target, `-m` board, `-d` device, `-b` baud rate) |
 | `carla pkg` | [Packages](carla/packages): `-i author@lib` installs, `-u author@lib` updates, `-g` uses the global path |
+| `carla regs` | The registers of a chip, from the file of its manufacturer: [peripherals](carla/peripherals) |
 | `carla lsp` | The language server, for the [editors](carla/editors) |
 | `carla version`, `carla help` | Version; every command with its flags |
 
@@ -2533,7 +2764,8 @@ It is better to read these here than to find them at midnight. They are gaps of 
 - **Arrays inside tuples** can be measured, but not built. `@json(text, ptr)` can fill one that is in allocated memory.
 - **`@field(&p, ...)`** only works for the first member. Keep the pointer in a variable first.
 - **Tuple types written inline in a builtin**, as in `@sizeof(|int, byte|)`, are split at the comma. Name the type with `using`.
-- **Bits of a register** (`reg[mem, 0x2000, 32, 0..3]`) are only written with `=` and a binary literal, and read with `.*`.
+- **Bits of a register** (`reg[mem, 0x2000, 32, 0..3]`) are only written with `=` and a binary literal, and read with `.*`. A type with [fields](carla/register-types) takes any value.
+- **A pointer to one register** (`Status*`) is memory, as any other pointer. For the hardware, use a pointer to a [block](carla/peripherals) or `reg[mem, address, Status]`.
 - **`half` and `float16`**, like `short` and `int16`, are different names: going from one to the other needs `as`.
 - **Files that import each other** have to do it with `..@import`, not with a name.
 - **Floating point** works on x86_64 and through LLVM, not on AVR or Xtensa. `float16` needs a processor with F16C.
@@ -2561,7 +2793,9 @@ The whole vocabulary fits in one page. If a word isn't here, it is the name of s
 | `unfold`, `extern`, `export` | [Declarations](carla/unfold) |
 | `our` | [Imports](carla/imports) |
 | `constexpr`, `runa` | [Compile-time targets](carla/constexpr) |
-| `reg`, `reg_ok` | [Registers and hardware](carla/registers) |
+| `reg`, `reg_ok` | [Registers and hardware](carla/registers), [with fields](carla/register-types), [peripherals](carla/peripherals) |
+| `ro`, `wo`, `rw`, `w1c`, `step` | Only inside of a `reg`: [fields](carla/register-types), [peripherals](carla/peripherals) |
+| `enum` | [Enums](carla/enum) |
 | `syscall!` | [Low level](carla/low-level) |
 | `asm!` | [Inline assembly](carla/asm) |
 | `panic!`, `nopanic!` | [Panic](carla/panic) |

@@ -133,6 +133,10 @@ void main() {
       expect(_kind(carlaSyntax, when, 'os'), Tok.property);
       expect(_kind(carlaSyntax, 'syscall! 0x1(1)', 'syscall!'), Tok.special);
       expect(_kind(carlaSyntax, 'asm!("nop");', 'asm!'), Tok.special);
+      const type = 'using S = reg[8] { 5: ro ready, 6: mode enum { a } };';
+      expect(_kind(carlaSyntax, type, 'reg'), Tok.special);
+      expect(_kind(carlaSyntax, type, 'ro'), Tok.constant);
+      expect(_kind(carlaSyntax, type, 'enum'), Tok.keyword);
       expect(
         _kind(carlaSyntax, 'set_symbol! a = b;', 'set_symbol!'),
         Tok.special,

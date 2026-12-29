@@ -165,7 +165,10 @@ final carlaSyntax = LangSyntax(
     // places of the hardware: reg[io, 0x25, 8, 0..3]
     SyntaxRule(Tok.type, r'(?<=\breg(?:_ok)?\[)(?:reg|sreg|vreg|mem|io)\b'),
     SyntaxRule(Tok.constant, r'(?<=\breg(?:_ok)?\[[^\]\n]*)\b(?:ro|wo|rw)\b'),
-    SyntaxRule(Tok.special, r'\breg(?:_ok)?(?=\[)|\b(?:syscall|asm|set_symbol|atomic|volatile|panic|nopanic|thread)!'),
+    // the fields and the registers of a type: 5: ro can_send
+    SyntaxRule(Tok.constant, r'(?<=^\s*(?:0x[0-9a-fA-F]+|\d+(?:\.\.=?\d+)?):\s*)(?:ro|wo|rw|w1c)(?=\s+\w)|(?<=[{,]\s*(?:0x[0-9a-fA-F]+|\d+(?:\.\.=?\d+)?):\s*)(?:ro|wo|rw|w1c)(?=\s+\w)|(?<=\]\s)step(?=\s+\d)'),
+    SyntaxRule(Tok.keyword, r'\benum(?=\s*[\[{])'),
+    SyntaxRule(Tok.special, r'\breg(?:_ok)?(?=\[|\s*\{)|\b(?:syscall|asm|set_symbol|atomic|volatile|panic|nopanic|thread)!'),
     // the order of an atomic!: atomic! add(p, 1, .monotonic)
     SyntaxRule(
       Tok.constant,
