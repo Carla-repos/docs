@@ -981,7 +981,7 @@ if let all, ok := read_file("notes.txt"); ok {
     all.deinit();
 }
 
-let f := file.open("notes.txt", FILE_READ);
+let f := file.open("notes.txt", .read);
 if f.ok() {
     let r := reader.init(f);
     let line := ""::view();
@@ -1005,7 +1005,7 @@ three
 | Whole files | `read_file(name)` gives `\|heap_string, bool\|`; `write_file(name, text)` |
 | Names | `file_exists`, `remove_file`, `rename_file(from, to)`, `make_folder`, `remove_folder` |
 | `file` | `open(name, mode)`, `ok`, `read`, `write`, `seek`, `seek_end`, `position`, `size`, `read_rest`, `close` |
-| Modes | `FILE_READ`, `FILE_WRITE`, `FILE_APPEND`, `FILE_UPDATE` |
+| Modes | An [enum](carla/enum), `file_mode`: `.read`, `.write` (from zero), `.append`, `.update`. The names `FILE_READ`, `FILE_WRITE`... still work |
 | `reader` | `init(file)`, `read_line`, `read_byte`, `read`, `deinit` |
 | `writer` | `init(file)`, `write`, `write_line`, `write_byte`, `flush`, `deinit` |
 
