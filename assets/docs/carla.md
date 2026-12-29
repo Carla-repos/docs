@@ -1999,7 +1999,7 @@ It also goes around declarations, outside a function: `constexpr(runa: os == Lin
 
 # Low level {#low-level}
 
-System calls and function addresses are part of the language. No inline assembly, no compiler attribute and no libc in the middle.
+System calls and function addresses are part of the language. No compiler attribute and no libc in the middle.
 
 ```carla
 void hello = fn() { io.println("called through a fn_ref"); }
@@ -2020,7 +2020,8 @@ called through a fn_ref
 | `syscall! 0xNN(...)` | Direct system call, with the number of your target. It gives an `int` |
 | `extern T name = fn(...);` | A function defined elsewhere, such as in C |
 | `export T name = fn(...) {...}` | Keeps the raw symbol name, for others to link |
-| `reg[...]` | A register, an I/O port or a memory address |
+| `reg[...]` | A [register](carla/registers), an I/O port or a memory address |
+| `asm!("...")` | [Instructions of the processor](carla/asm), with your variables in its registers |
 
 # Registers and hardware {#registers}
 
@@ -2086,6 +2087,127 @@ The compiler doesn't reserve the registers that you name: between two of your li
 
 ## References
 - Chips and cores|morgana/microcontrollers
+
+# Inline assembly {#asm}
+
+For the instruction that the language doesn't have. `asm!` takes the text, and then the operands that say which of your values go in and come out, and in which registers. The compiler saves and restores around it what the rest of your function needs.
+
+```carla
+int ones = fn(ulong x) {
+    asm!("popcnt {0}, {1}", out(reg) int, in(reg) x)      -- a type in `out`: it's the value
+}
+
+-- in main
+let total := 40;
+asm!("add {0}, {1}", inout(reg) total, in(reg) 2);
+io.printf("% %\n", total, ones(0xFF00FF));
+```
+
+```output
+42 16
+```
+
+`{0}` is the first operand, `{1}` the second, in the order that you wrote them.
+
+| Operand | What it does |
+| --- | --- |
+| `in(R) value` | The value is in `R` when the text starts. The text must leave it as it was: to change it there is `inout` |
+| `out(R) place` | What the text leaves in `R` goes to a variable or to `p.*` |
+| `out(R) type` | The same, but it is the value of the `asm!`. Only one |
+| `inout(R) place` | The value goes in, and what is there in the end comes out |
+| `clobber(R, ...)` | Other registers that the text changes. It has no number in the text |
+
+`R` is the name of a register, such as `rax`, `xmm0`, `x3`, `r24` or `a8`. When any one will do, it is `reg`, or `vreg` for one of floats, and the compiler chooses a free one. An operand is an integer of up to 64 bits, a pointer, a `float32` or a `float64`.
+
+## Registers with a name
+
+Some instructions choose their registers. Name them, and put in `clobber` those that change and that you don't want. If you forget one, the compiler may have something of yours there. The flags and the memory are always taken as changed.
+
+```carla
+ulong cycles = fn() {
+    asm!("rdtsc",
+         "shl rdx, 32",
+         "or rax, rdx",
+         out(rax) ulong, clobber(rdx))
+}
+
+-- in main
+let before := cycles();
+io.printf("%\n", cycles() > before);
+
+let leaf := 0 as uint32;
+let vendor := 0 as uint32;
+asm!("cpuid", inout(eax) leaf, out(ebx) vendor, clobber(ecx, edx));
+io.printf("%\n", vendor != 0);
+```
+
+```output
+1
+1
+```
+
+Texts with a comma between them are separate lines, and so are those with a `;` inside of one text.
+
+## Sizes
+
+The register in the text has the size of the type: a `uint32` in `rax` is written `eax`. A number after the `:` asks for another one.
+
+```carla
+-- in main
+let n := 0 as ulong;
+asm!("mov {0:32}, 0x1234; mov {0:8}, 0xFF", out(reg) n);
+io.printf("%\n", n == 0x12FF);
+```
+
+```output
+1
+```
+
+| Processor | `reg` | `vreg` |
+| --- | --- | --- |
+| x86_64 | `{0:8}`, `{0:16}`, `{0:32}`, `{0:64}` | `{0:128}`, `{0:256}` |
+| ARM64 | `{0:32}`, `{0:64}` | `{0:32}`, `{0:64}`, `{0:128}`, `{0:v}` |
+| AVR | `{0:0}`, `{0:1}`...: one byte of the operand, each one in its register | None |
+| Xtensa | Only `{0}`, of up to 32 bits | None |
+
+## Labels
+
+Use a label with only a number, and `b` (before) or `f` (forward) to jump to it. A label with a name can exist only once in the program. In x86_64, stay away from `0:` and `1:` in a jump, because `0b` and `1b` can be read as binary numbers.
+
+```carla
+-- in main
+let sum := 0;
+let turns := 100;
+asm!("2: add {0}, {1}; dec {1}; jnz 2b", inout(reg) sum, inout(reg) turns);
+io.printf("%\n", sum);
+```
+
+```output
+5050
+```
+
+## One text for each processor
+
+The text is of one processor: Intel's syntax in x86_64, and what the assembler takes in the others. A brace of the text is written twice, `{{`. On the Arduino Uno:
+
+```carla file:src/main.crl | target:avr_atmega328p board:arduino
+@_start
+void main = fn() {
+    let n := 1000 as uint16;
+    asm!("swap {0:0}; com {0:1}", inout(reg) n);     -- its two bytes
+    asm!("sbi 0x04, 5; sbi 0x05, 5");                -- no operands: the LED
+    while true { }
+}
+```
+
+For a library that works in many, choose with [constexpr](carla/constexpr).
+
+## Footer
+The registers of the stack and of the frame (`rsp` and `rbp` in x86_64) can't be operands. A wrong instruction or register is an error of the assembler or of Morgana, which doesn't show the line of your file.
+
+## References
+- Registers and hardware|carla/registers
+- What Morgana makes of it|morgana/asm
 
 # Volatile {#volatile}
 
@@ -2418,6 +2540,7 @@ It is better to read these here than to find them at midnight. They are gaps of 
 - **Numbers of more than 64 bits** can't be arguments of a C function. On Windows they haven't been tested yet.
 - **`nopanic!`** gives zero after a panic, without saying that there was one. Return `|T, bool|` when that matters.
 - **`atomic!` in a register of the hardware** compiles, but is only safe as described in [atomics](carla/atomics).
+- **`asm!`** only goes inside of a function, its operands have up to 64 bits (32 on the ESP32), and an argument of the function can't be an `out`: copy it to a `let` first.
 - **Common global names** such as `c`, `i` or `total` can clash with local variables of the standard library: the error points to a file of `~/.carla/libs`.
 
 # Every word of the language {#words}
@@ -2440,6 +2563,7 @@ The whole vocabulary fits in one page. If a word isn't here, it is the name of s
 | `constexpr`, `runa` | [Compile-time targets](carla/constexpr) |
 | `reg`, `reg_ok` | [Registers and hardware](carla/registers) |
 | `syscall!` | [Low level](carla/low-level) |
+| `asm!` | [Inline assembly](carla/asm) |
 | `panic!`, `nopanic!` | [Panic](carla/panic) |
 | `unsafe!` | [The same name again](carla/if) |
 | `volatile!` | [Volatile](carla/volatile) |

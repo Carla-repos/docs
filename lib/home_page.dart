@@ -186,8 +186,8 @@ final _carla = ProjectSection(
     ),
     (
       'The kernel is one keyword away',
-      '`syscall!`, `reg[...]` and `fn_ref` are part of the language. No '
-          'inline assembly and no vendor header.',
+      '`syscall!`, `reg[...]`, `asm!` and `fn_ref` are part of the '
+          'language. No vendor header.',
     ),
     (
       'It never drags a runtime',

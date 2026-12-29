@@ -283,7 +283,7 @@ The value is a `ptr`. Morgana adds no `00` at the end: put it there when the tex
 
 # Registers and hardware {#registers}
 
-A driver needs an exact bit of an exact register. Here that is one instruction with a name, a size and a slice, and never a string of inline assembly.
+A driver needs an exact bit of an exact register. Here that is one instruction with a name, a size and a slice, and not a string of assembly.
 
 | Family | Place |
 | --- | --- |
@@ -410,6 +410,43 @@ Each one is done as many times as it's written, and in that order. A value bigge
 ## Footer
 It says nothing about other cores: that is [atomic](morgana/atomics).
 
+# Instructions of the machine {#asm}
+
+When no instruction of Morgana does it, `asm` writes yours. The text goes in hex, as in `str`, and each operand says which register it wants.
+
+```morgana file:main.morg
+export void _start() {
+  x = alloc i64
+  p = ptr_to x
+  # add {0}, {1}
+  asm h616464207b307d2c207b317d, inout reg i64 40 p, in reg i64 2
+  code = load x
+  r = syscall 60, code
+}
+```
+
+```output
+[exit 42]
+```
+
+| Operand | Meaning |
+| --- | --- |
+| `in R type value` | Is in `R` when the text starts |
+| `out R type address` | What the text leaves in `R` is stored there |
+| `inout R type value address` | The two |
+| `give R type` | The result, in `y = asm ...`. Only one |
+| `clobber R` | Another register that the text changes |
+
+`R` is a register, or `reg` or `vreg` for any one that is free. In the text, `{0}` is the first operand and `;` ends a line. x86_64 takes Intel's syntax.
+
+Nothing is moved, joined or removed across an `asm`, and the flags and the memory are always taken as changed. A register that a call would keep is saved around it.
+
+## Footer
+An operand has up to 64 bits, and 32 in `xtensa_lx7`. Only x86_64, ARM64 and `llvm` have `vreg`.
+
+## References
+- Inline assembly in Carla|carla/asm
+
 # Every instruction {#instructions}
 
 One table to keep open while you write your code generator.
@@ -430,6 +467,7 @@ One table to keep open while you write your code generator.
 | `y = call f(...)`, `call f(...)` | Call, with and without a result |
 | `y = call_indirect T p(...)` | Call through a pointer |
 | `y = syscall n, a, ...` | System call, with up to 6 arguments |
+| `asm h..., in R T a, ...` | [Instructions of the machine](morgana/asm) |
 | `ret v` | Leave the function |
 | `br`, `brez`, `brnz` | Jumps |
 | `add` `sub` `mul` | Arithmetic |

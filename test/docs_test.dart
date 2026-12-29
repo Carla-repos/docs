@@ -132,6 +132,7 @@ void main() {
       expect(_kind(carlaSyntax, when, 'and'), Tok.control);
       expect(_kind(carlaSyntax, when, 'os'), Tok.property);
       expect(_kind(carlaSyntax, 'syscall! 0x1(1)', 'syscall!'), Tok.special);
+      expect(_kind(carlaSyntax, 'asm!("nop");', 'asm!'), Tok.special);
       expect(
         _kind(carlaSyntax, 'set_symbol! a = b;', 'set_symbol!'),
         Tok.special,
